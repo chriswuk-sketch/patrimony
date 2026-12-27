@@ -4,6 +4,7 @@ import fs from 'fs'
 import path from 'path'
 import { readHistory, mergeHistory, writeHistory, localDate } from '@/lib/history'
 import { buildSnapshot } from '@/lib/snapshot'
+import { mergeAllowances } from '@/lib/allowances'
 
 const dataPath = path.join(process.cwd(), 'data', 'wealth.json')
 
@@ -33,6 +34,15 @@ export async function POST(request) {
     // The Pension tab's sliders are not a wealth update, so the date stays as it is
     if (body.pensionProjection) {
       const updated = { ...existing, pension: { ...existing.pension, projection: body.pensionProjection } }
+      fs.writeFileSync(dataPath, JSON.stringify(updated, null, 2))
+      return NextResponse.json(updated)
+    }
+
+    // Payments into the ISA and pension don't change any balance, so on their own they leave
+    // the date as it is. The monthly update sends them together with the balances.
+    const allowances = mergeAllowances(existing.allowances, body.allowances, localDate(now))
+    if (body.allowances && Object.keys(body).length === 1) {
+      const updated = { ...existing, allowances }
       fs.writeFileSync(dataPath, JSON.stringify(updated, null, 2))
       return NextResponse.json(updated)
     }
@@ -125,6 +135,7 @@ export async function POST(request) {
       property: updatedProperty,
       pension: updatedPension,
       liabilities: updatedLiabilities,
+      ...(body.allowances && { allowances }),
     }
 
     // Only the monthly update sends per-id values; the manage modals send full

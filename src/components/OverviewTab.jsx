@@ -8,6 +8,7 @@ import { entriesWithoutShare } from '@/lib/historyShare'
 import { fmtShare } from '@/lib/ownership'
 import { monthLabelToSortKey } from '@/lib/months'
 import { keyToLabel, monthTicks } from '@/lib/timeAxis'
+import AllowanceCard from './AllowanceCard'
 import ChangeCard from './ChangeCard'
 import HistoryShareNotice from './HistoryShareNotice'
 import {
@@ -87,7 +88,7 @@ const PieTooltip = ({ active, payload }) => {
   return null
 }
 
-export default function OverviewTab({ wealth, history, onHistoryUpdate }) {
+export default function OverviewTab({ wealth, history, onHistoryUpdate, onWealthUpdate }) {
   const [showUpload, setShowUpload] = useState(false)
   if (!wealth || !history) return null
 
@@ -187,6 +188,8 @@ export default function OverviewTab({ wealth, history, onHistoryUpdate }) {
       </div>
 
       {previous && <ChangeCard previous={previous} current={current} />}
+
+      <AllowanceCard records={wealth.allowances} onSaved={onWealthUpdate} />
 
       {/* Charts row */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">

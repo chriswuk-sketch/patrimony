@@ -3,10 +3,12 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import PropertyValueField from './PropertyValueField'
 import ProposalNote from './ProposalNote'
+import AllowanceFields, { toRecord } from './AllowanceFields'
 import { useQuotes } from './useQuotes'
 import { buildProposals } from '@/lib/proposals'
 import { outstandingMortgage, summariseWealth } from '@/lib/netWorth'
-import { fmtMonth, todayMonth } from '@/lib/months'
+import { taxYearOf } from '@/lib/allowances'
+import { fmtMonth, localToday, todayMonth } from '@/lib/months'
 
 const fmt = (n) => (n < 0 ? '−£' : '£') + Math.round(Math.abs(n)).toLocaleString('en-GB')
 
@@ -101,6 +103,9 @@ export default function UpdateModal({ onClose, onSaved, wealth }) {
   const [typedMortgage, setTypedMortgage] = useState(null)
   const [property, setProperty] = useState({ value: residence.estimatedValue, month: undefined })
 
+  const taxYear = taxYearOf(localToday())
+  const [paidIn, setPaidIn] = useState({})
+
   const edit = (setter) => (id, value) => {
     setDirty(true)
     setter((prev) => ({ ...prev, [id]: value }))
@@ -173,6 +178,7 @@ export default function UpdateModal({ onClose, onSaved, wealth }) {
           propertyValue: property.value,
           propertyValueMonth: property.month,
           mortgageBalance: mortgage,
+          ...(Object.keys(paidIn).length > 0 && { allowances: { [taxYear]: toRecord(paidIn) } }),
         }),
       })
       if (!res.ok) throw new Error('Save failed')
@@ -248,6 +254,17 @@ export default function UpdateModal({ onClose, onSaved, wealth }) {
             {wealth.cash.accounts.length === 0 && withUnits.length === 0 && (
               <p className="text-text-muted text-xs">Add your accounts with ⚙ Manage on the Accounts tab.</p>
             )}
+          </Section>
+
+          <Section
+            title="Paid in this tax year (optional)"
+            hint={`Totals since 6 April ${taxYear.slice(0, 4)}, for your ISA and pension allowances. They don't change your net worth.`}
+          >
+            <AllowanceFields
+              idPrefix="paid-in"
+              values={{ ...wealth.allowances?.[taxYear], ...paidIn }}
+              onChange={edit(setPaidIn)}
+            />
           </Section>
 
           <Section title="Worked out for you" hint="Select a line to see how, or to type your own figure.">

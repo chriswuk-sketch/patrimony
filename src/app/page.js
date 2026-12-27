@@ -163,7 +163,12 @@ export default function Home() {
       {/* Main content */}
       <main className="max-w-6xl mx-auto px-4 sm:px-6 py-6">
         {activeTab === 'Overview' && (
-          <OverviewTab wealth={wealth} history={history} onHistoryUpdate={setHistory} />
+          <OverviewTab
+            wealth={wealth}
+            history={history}
+            onHistoryUpdate={setHistory}
+            onWealthUpdate={setWealth}
+          />
         )}
         {activeTab === 'Accounts' && (
           <AccountsTab wealth={wealth} onWealthUpdate={handleSaved} />
