@@ -62,6 +62,6 @@ No personal data is transmitted anywhere else.
 - HPI data typically lags the current date by 2–3 months.
 - Some smaller local authority districts may not have their own HPI data — try searching at county level instead
 - The mortgage calculation assumes a fixed rate, level payments from the month after purchase, and no overpayments. Correct the balance by hand if yours differs.
-- Holdings priced in a currency other than pounds are not converted.
+- Holdings priced in a currency other than pounds are not converted. An ISIN can resolve to a dollar listing (IE00BK5BQT80 gives VWRA.L), so enter the ticker of the pound listing (VWRP.L) instead.
 - Live prices require a valid ticker symbol (e.g. VWRP.L) or ISIN resolvable via Yahoo Finance.
 

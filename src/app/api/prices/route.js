@@ -26,7 +26,8 @@ async function fetchChartPrice(ticker) {
   const res = await fetch(url, {
     headers: HEADERS,
     signal: AbortSignal.timeout(TIMEOUT_MS),
-    next: { revalidate: 300 },
+    // Next's revalidate serves the old response first, so a monthly visit would get last month's price
+    cache: 'no-store',
   })
   if (!res.ok) throw new Error(`Yahoo Finance returned ${res.status}`)
   const data = await res.json()

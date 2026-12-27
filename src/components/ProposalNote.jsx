@@ -8,7 +8,7 @@ const shortDate = (iso) =>
 
 const KEPT_REASONS = {
   'no-price': () => 'Price could not be fetched. Last value kept.',
-  'not-gbp': (p) => `Price is in ${p.currency ?? 'an unknown currency'}, not pounds. Last value kept.`,
+  'not-gbp': (p) => `Price is in ${p.currency ?? 'an unknown currency'}, not pounds. Last value kept. Try the ticker of the pound listing, such as VWRP.L.`,
   'no-units': () => 'No units recorded. Add them under Manage on the Accounts tab to calculate this.',
   'no-symbol': () => 'No ticker or ISIN recorded. Add one under Manage on the Accounts tab to calculate this.',
   'no-schedule': () => 'Add your deposit, rate and term in Settings on the Property tab to calculate this.',
