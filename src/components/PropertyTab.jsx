@@ -15,6 +15,7 @@ import { loadHpi } from '@/lib/hpi'
 import PropertyValueCard from './PropertyValueCard'
 import OwnershipCard from './OwnershipCard'
 import { hasOwnership } from '@/lib/ownership'
+import { summariseWealth, wealthMonth } from '@/lib/netWorth'
 import { balanceAfter, monthsBetween, mortgageSchedule } from '@/lib/mortgage'
 
 const ManageHpiModal = dynamic(() => import('./ManageHpiModal'), { ssr: false })
@@ -76,16 +77,7 @@ function buildEquityData(hpiData, purchasePrice, purchaseDate, deposit, interest
     }
   })
 
-  if (!equityData.length) return null
-  const latest = equityData[equityData.length - 1]
-  return {
-    equityData,
-    equityStats: {
-      capitalRepaid: latest.capitalRepaid,
-      priceChange:   latest.priceChange,
-      totalEquity:   deposit + latest.capitalRepaid + latest.priceChange,
-    },
-  }
+  return equityData.length ? equityData : null
 }
 
 // ── Tooltips ──────────────────────────────────────────────────────────────────
@@ -210,7 +202,7 @@ export default function PropertyTab({ wealth, onWealthUpdate }) {
     [purchasePrice, purchaseDate, deposit, interestRate, mortgageTerm]
   )
 
-  const equityResult = useMemo(
+  const equityData = useMemo(
     () => (hpiRaw && purchasePrice && purchaseDate && isMortgageConfigured)
       ? buildEquityData(
           hpiRaw,
@@ -221,6 +213,18 @@ export default function PropertyTab({ wealth, onWealthUpdate }) {
       : null,
     [hpiRaw, purchasePrice, purchaseDate, deposit, interestRate, mortgageTerm, isMortgageConfigured, growthRateOverride]
   )
+
+  // The same home value and mortgage balance as in net worth, so that the totals agree.
+  // The chart below ends earlier, at the latest Land Registry month.
+  const { homeValue, mortgage } = summariseWealth(wealth)
+  const equityNow = {
+    capitalRepaid: Number(purchasePrice) - Number(deposit) - mortgage,
+    priceChange:   homeValue - Number(purchasePrice),
+    totalEquity:   homeValue - mortgage,
+  }
+  const homeValueNote = residence.valueSource === 'land-registry' && residence.valueMonth
+    ? `Land Registry estimate, ${fmtMonth(residence.valueMonth)}`
+    : 'on your own figure'
 
   // ── Leasehold warning ─────────────────────────────────────────────────────
   const today = todayMonth()
@@ -235,9 +239,11 @@ export default function PropertyTab({ wealth, onWealthUpdate }) {
   // ── Chart axis helpers ────────────────────────────────────────────────────
   const { chartData, stats } = result ?? { chartData: [], stats: null }
 
+  // Puts the purchase price label on the side of its line that the projection leaves free
+  const projectedAbove  = chartData[chartData.length - 1]?.projection >= stats?.purchasePrice
   const axisTicks       = labelTicks(chartData)
   const todayLabel      = chartData.find(d => d.month === today)?.label
-  const equityTicks = labelTicks(equityResult?.equityData ?? [])
+  const equityTicks = labelTicks(equityData ?? [])
 
   const yDomain = useMemo(() => {
     if (!chartData.length) return ['auto', 'auto']
@@ -490,7 +496,7 @@ export default function PropertyTab({ wealth, onWealthUpdate }) {
                     <Line type="monotone" dataKey="projection"  stroke="#c9a84c" strokeWidth={1.5} strokeDasharray="5 3" dot={false} activeDot={{ r: 4, fill: '#c9a84c' }} connectNulls={false} />
                     <ReferenceLine
                       y={stats.purchasePrice} stroke="#4c8ec9" strokeDasharray="4 4" strokeOpacity={0.5}
-                      label={{ value: 'Purchase price', fill: '#4c8ec9', fontSize: 10, position: 'insideTopRight', opacity: 0.7 }}
+                      label={{ value: 'Purchase price', fill: '#4c8ec9', fontSize: 10, position: projectedAbove ? 'insideTopRight' : 'insideBottomRight', opacity: 0.7 }}
                     />
                     {todayLabel && (
                       <ReferenceLine
@@ -509,7 +515,7 @@ export default function PropertyTab({ wealth, onWealthUpdate }) {
               </div>
 
               {/* ── Equity Breakdown ─────────────────────────────────────── */}
-              {equityResult ? (
+              {equityData ? (
                 <>
                   <p className="text-text-muted text-xs uppercase tracking-widest pt-2">
                     Equity Breakdown{hasOwnership(residence) && ' — whole home'}
@@ -520,21 +526,21 @@ export default function PropertyTab({ wealth, onWealthUpdate }) {
                     <div className="card text-center">
                       <p className="text-text-muted text-xs uppercase tracking-widest mb-1">Capital Repaid</p>
                       <p className="font-playfair text-2xl font-bold text-blue-400">
-                        +{fmt(equityResult.equityStats.capitalRepaid)}
+                        {equityNow.capitalRepaid >= 0 ? '+' : '−'}{fmt(equityNow.capitalRepaid)}
                       </p>
-                      <p className="text-text-muted text-xs mt-1">mortgage paid down</p>
+                      <p className="text-text-muted text-xs mt-1">to {fmtMonth(wealthMonth(wealth))}</p>
                     </div>
                     <div className="card text-center">
                       <p className="text-text-muted text-xs uppercase tracking-widest mb-1">Price Gain</p>
-                      <p className={`font-playfair text-2xl font-bold ${equityResult.equityStats.priceChange >= 0 ? 'text-green-400' : 'text-red-400'}`}>
-                        {equityResult.equityStats.priceChange >= 0 ? '+' : '−'}{fmt(equityResult.equityStats.priceChange)}
+                      <p className={`font-playfair text-2xl font-bold ${equityNow.priceChange >= 0 ? 'text-green-400' : 'text-red-400'}`}>
+                        {equityNow.priceChange >= 0 ? '+' : '−'}{fmt(equityNow.priceChange)}
                       </p>
-                      <p className="text-text-muted text-xs mt-1">{stats.usingOverride ? 'custom rate appreciation' : 'HPI-based appreciation'}</p>
+                      <p className="text-text-muted text-xs mt-1">{homeValueNote}</p>
                     </div>
                     <div className="card text-center">
                       <p className="text-text-muted text-xs uppercase tracking-widest mb-1">Total Equity</p>
                       <p className="font-playfair text-2xl font-bold text-gold">
-                        {equityResult.equityStats.totalEquity < 0 && '−'}{fmt(equityResult.equityStats.totalEquity)}
+                        {equityNow.totalEquity < 0 && '−'}{fmt(equityNow.totalEquity)}
                       </p>
                       <p className="text-text-muted text-xs mt-1">inc. {fmt(Number(deposit))} deposit</p>
                     </div>
@@ -544,7 +550,7 @@ export default function PropertyTab({ wealth, onWealthUpdate }) {
                   <div className="card">
                     <div className="flex items-center justify-between mb-4">
                       <p className="text-text-muted text-xs uppercase tracking-widest">
-                        Equity Components — since purchase
+                        Equity Components — {fmtMonth(purchaseDate)} to {fmtMonth(equityData[equityData.length - 1].month)}, the latest Land Registry month
                       </p>
                       <div className="flex items-center gap-3 text-xs text-text-muted">
                         <span className="flex items-center gap-1.5">
@@ -563,7 +569,7 @@ export default function PropertyTab({ wealth, onWealthUpdate }) {
                     </div>
 
                     <ResponsiveContainer width="100%" height={250}>
-                      <ComposedChart data={equityResult.equityData} margin={CHART_MARGIN}>
+                      <ComposedChart data={equityData} margin={CHART_MARGIN}>
                         <CartesianGrid stroke="#ffffff07" vertical={false} />
                         <XAxis
                           dataKey="label"

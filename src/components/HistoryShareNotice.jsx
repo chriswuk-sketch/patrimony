@@ -2,8 +2,8 @@
 
 import { useState } from 'react'
 
-// Shown once ownership is set up while earlier months may still count the whole home.
-export default function HistoryShareNotice({ count, onSettled }) {
+// Shown only for months where the app can't tell which part of the home was counted.
+export default function HistoryShareNotice({ months, onSettled }) {
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
 
@@ -27,12 +27,11 @@ export default function HistoryShareNotice({ count, onSettled }) {
   return (
     <div className="rounded-xl bg-amber-500/5 border border-amber-500/20 p-5 space-y-3">
       <p className="text-text-primary text-sm">
-        Does the property figure in {count === 1 ? 'the 1 earlier month' : `the ${count} earlier months`} count the
-        whole home, or only your share?
+        Does the property figure for {months.join(', ')} count the whole home, or only your share?
       </p>
       <p className="text-text-muted text-xs">
-        Changes over time are hidden until you choose, because the months may not be comparable. A backup of the
-        history is kept in the data folder. Months that hold only a net worth total stay as they are.
+        The figure is close to neither, so the app can&apos;t tell. Changes over time are hidden until you choose. A
+        backup of the history is kept in the data folder.
       </p>
       <div className="flex flex-wrap gap-3">
         {[['apply', 'Whole home: apply my share'], ['keep', 'Already my share: keep them']].map(([choice, label]) => (

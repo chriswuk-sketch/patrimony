@@ -47,14 +47,10 @@ export default function Home() {
     fetchData()
   }, [fetchData])
 
-  const handleSaved = (updatedWealth) => {
+  // Reload the history with every save: a monthly update adds a point, and earlier months
+  // show your share of the home, which depends on the property details.
+  const handleSaved = async (updatedWealth) => {
     setWealth(updatedWealth)
-  }
-
-  // A monthly update also records a snapshot on the server, so reload the history
-  const handleMonthlySaved = async (updatedWealth) => {
-    setWealth(updatedWealth)
-    setActiveTab('Overview')
     try {
       const res = await fetch('/api/history')
       if (!res.ok) throw new Error('History request failed')
@@ -62,6 +58,11 @@ export default function Home() {
     } catch (err) {
       console.error('Failed to reload history:', err)
     }
+  }
+
+  const handleMonthlySaved = (updatedWealth) => {
+    setActiveTab('Overview')
+    return handleSaved(updatedWealth)
   }
 
   const lastUpdated = wealth?.lastUpdated
@@ -168,7 +169,7 @@ export default function Home() {
           <AccountsTab wealth={wealth} onWealthUpdate={handleSaved} />
         )}
         {activeTab === 'Pension' && (
-          <PensionTab wealth={wealth} onWealthUpdate={handleSaved} />
+          <PensionTab wealth={wealth} onWealthUpdate={setWealth} />
         )}
         {activeTab === 'Property' && (
           <PropertyTab wealth={wealth} onWealthUpdate={handleSaved} />
