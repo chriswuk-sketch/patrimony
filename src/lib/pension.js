@@ -1,10 +1,18 @@
-const INFLATION = 0.02
+// What the sliders show until the person sets them
+export const PENSION_DEFAULTS = { currentAge: 35, retireAge: 60, growthRate: 6, monthlyContrib: 500, contribGrowthRate: 3 }
+
+// A year's contributions, `years` years from now. They rise once a year.
+export const yearlyContribution = (monthly, risePct, years) => 12 * monthly * Math.pow(1 + risePct / 100, years)
+
+// One year of growth. Contributions are paid in monthly, so on average they earn half a
+// year of growth in the year they are paid.
+export function growOneYear(pot, growthPct, contributions) {
+  const growth = 1 + growthPct / 100
+  return pot * growth + contributions * Math.sqrt(growth)
+}
 
 // Pot at each age from now to retirement, in nominal terms and in today's money.
-// Contributions rise once a year. They are paid in monthly, so on average each year's
-// contributions earn half a year of growth in the year they are paid.
-export function projectPension({ currentPot, currentAge, retireAge, growthRate, monthlyContrib, contribGrowthRate }) {
-  const growth = 1 + growthRate / 100
+export function projectPension({ currentPot, currentAge, retireAge, growthRate, monthlyContrib, contribGrowthRate, inflation = 2 }) {
   const data = []
   let pot = currentPot
   for (let age = currentAge; age <= retireAge; age++) {
@@ -12,10 +20,9 @@ export function projectPension({ currentPot, currentAge, retireAge, growthRate, 
     data.push({
       age,
       value: Math.round(pot),
-      realValue: Math.round(pot / Math.pow(1 + INFLATION, years)),
+      realValue: Math.round(pot / Math.pow(1 + inflation / 100, years)),
     })
-    const contributions = 12 * monthlyContrib * Math.pow(1 + contribGrowthRate / 100, years)
-    pot = pot * growth + contributions * Math.sqrt(growth)
+    pot = growOneYear(pot, growthRate, yearlyContribution(monthlyContrib, contribGrowthRate, years))
   }
   return data
 }

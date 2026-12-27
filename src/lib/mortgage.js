@@ -14,13 +14,17 @@ export function monthlyRepayment(loan, annualRatePct, termYears) {
 }
 
 export function balanceAfter(loan, annualRatePct, termYears, paymentsMade) {
-  const r = annualRatePct / 100 / 12
   const m = Math.min(Math.max(paymentsMade, 0), termYears * 12)
-  const payment = monthlyRepayment(loan, annualRatePct, termYears)
-  const balance = r === 0
-    ? loan - payment * m
-    : loan * Math.pow(1 + r, m) - payment * (Math.pow(1 + r, m) - 1) / r
-  return Math.max(0, balance)
+  return balanceWithPayment(loan, annualRatePct, monthlyRepayment(loan, annualRatePct, termYears), m)
+}
+
+// What is left of `balance` after a number of level monthly payments, never below zero.
+export function balanceWithPayment(balance, annualRatePct, payment, months) {
+  const r = annualRatePct / 100 / 12
+  const left = r === 0
+    ? balance - payment * months
+    : balance * Math.pow(1 + r, months) - payment * (Math.pow(1 + r, months) - 1) / r
+  return Math.max(0, left)
 }
 
 // Months are 'YYYY-MM'. The first payment falls in the month after purchase.

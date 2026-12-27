@@ -46,10 +46,11 @@ function Basis({ inflation, baseMonth, firstMonth }) {
   )
 }
 
-// Chooses nominal or inflation-adjusted figures and says how the adjustment is made.
+// Chooses nominal or inflation-adjusted figures and, given the price index, says how earlier
+// months are adjusted. The projection has no earlier months, so it leaves the index out.
 export default function PriceSwitch({ value, onChange, inflation, baseMonth, firstMonth }) {
   return (
-    <div className="mt-5">
+    <div>
       <div role="group" aria-label="Prices" className="inline-flex rounded-lg border border-white/10 p-0.5">
         {OPTIONS.map(([key, label]) => (
           <button
@@ -64,7 +65,7 @@ export default function PriceSwitch({ value, onChange, inflation, baseMonth, fir
           </button>
         ))}
       </div>
-      {value === 'real' && (
+      {value === 'real' && inflation && (
         <div className="text-text-muted text-xs mt-2 space-y-0.5 max-w-xl mx-auto">
           <Basis inflation={inflation} baseMonth={baseMonth} firstMonth={firstMonth} />
         </div>

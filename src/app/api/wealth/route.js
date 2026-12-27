@@ -32,9 +32,15 @@ export async function POST(request) {
     const raw = fs.readFileSync(dataPath, 'utf8')
     const existing = JSON.parse(raw)
 
-    // The Pension tab's sliders are not a wealth update, so the date stays as it is
-    if (body.pensionProjection) {
-      const updated = { ...existing, pension: { ...existing.pension, projection: body.pensionProjection } }
+    // Projection settings are not a wealth update, so the date stays as it is
+    if (body.pensionProjection || body.projection) {
+      const updated = {
+        ...existing,
+        ...(body.projection && { projection: body.projection }),
+        ...(body.pensionProjection && {
+          pension: { ...existing.pension, projection: body.pensionProjection },
+        }),
+      }
       fs.writeFileSync(dataPath, JSON.stringify(updated, null, 2))
       return NextResponse.json(updated)
     }

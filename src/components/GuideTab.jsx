@@ -29,6 +29,10 @@ const FIRST_SETUP = [
     share of the equity then counts.
   </>,
   <>
+    Set your age and pension contributions on <Ui>Pension</Ui>. Then enter what you add to cash and your ISA each
+    month under <Ui>Assumptions</Ui> on <Ui>Projection</Ui>. Both start at £0.
+  </>,
+  <>
     Press <Ui>Set up backups</Ui> at the top of the page and confirm your Google Drive folder. This needs Google
     Drive for desktop on this computer.
   </>,
@@ -65,6 +69,7 @@ const TABS = [
   ['Accounts', 'Every account and holding, with live fund prices. Changes under Manage count towards net worth at once, but reach the chart only with the next monthly update.'],
   ['Pension', 'A projection of your pension pot to retirement. Your slider settings are saved.'],
   ['Property', 'The Land Registry estimate, a 12-month projection, your equity and your share of it. Choose whether the estimate or your own figure counts towards net worth.'],
+  ['Projection', 'Your whole net worth in future years, in a low, a central and a high scenario. Select a scenario to see where its figure comes from. Every rate and the money you add each month can be changed under Assumptions.'],
 ]
 
 const GOOD_TO_KNOW = [
@@ -94,6 +99,10 @@ const GOOD_TO_KNOW = [
   <>
     <Ui>The property estimate</Ui> follows average prices in your local authority, 2 to 3 months behind. It
     knows nothing about your home&apos;s condition or lease.
+  </>,
+  <>
+    <Ui>The projection scenarios</Ui> are fixed rates that you choose, not forecasts or a confidence interval. They
+    stop at retirement, because withdrawals are not modelled.
   </>,
   <>
     <Ui>Backups</Ui> are at the bottom of every page, where you can also restore an earlier copy. Only a monthly
