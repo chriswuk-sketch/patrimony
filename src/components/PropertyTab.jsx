@@ -490,7 +490,7 @@ export default function PropertyTab({ wealth, onWealthUpdate }) {
                     <Line type="monotone" dataKey="projection"  stroke="#c9a84c" strokeWidth={1.5} strokeDasharray="5 3" dot={false} activeDot={{ r: 4, fill: '#c9a84c' }} connectNulls={false} />
                     <ReferenceLine
                       y={stats.purchasePrice} stroke="#4c8ec9" strokeDasharray="4 4" strokeOpacity={0.5}
-                      label={{ value: 'Purchase price', fill: '#4c8ec9', fontSize: 10, position: 'insideBottomRight', opacity: 0.7 }}
+                      label={{ value: 'Purchase price', fill: '#4c8ec9', fontSize: 10, position: 'insideTopRight', opacity: 0.7 }}
                     />
                     {todayLabel && (
                       <ReferenceLine
