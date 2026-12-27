@@ -75,7 +75,8 @@ function CalculatedRow({ label, value, last, needsCheck, children }) {
   )
 }
 
-const holdingName = (h) => [h.institution, h.name].filter(Boolean).join(' — ')
+const holdingName = (h) => [h.institution, h.name || h.symbol].filter(Boolean).join(' — ')
+const accountName = (a) => [a.institution, a.type].filter(Boolean).join(' — ')
 
 export default function UpdateModal({ onClose, onSaved, wealth }) {
   const residence = wealth.property.primaryResidence
@@ -217,7 +218,7 @@ export default function UpdateModal({ onClose, onSaved, wealth }) {
                 <NumberField
                   key={a.id}
                   id={`cash-${a.id}`}
-                  label={a.institution}
+                  label={accountName(a)}
                   prefix="£"
                   value={cashValue(a)}
                   onChange={(value) => edit(setCash)(a.id, value)}
@@ -234,7 +235,7 @@ export default function UpdateModal({ onClose, onSaved, wealth }) {
                     <NumberField
                       key={h.id}
                       id={`units-${h.id}`}
-                      label={`${h.institution} units`}
+                      label={`${holdingName(h)} units`}
                       value={unitValue(h)}
                       required={h.units != null}
                       onChange={(value) => editUnits(h.id, value)}
