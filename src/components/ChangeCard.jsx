@@ -1,4 +1,4 @@
-import { changeByCategory, changeByCause } from '@/lib/changes'
+import { changeByCategory, changeByCause, withInflation } from '@/lib/changes'
 
 const fmtChange = (n) =>
   (Math.round(n) > 0 ? '+£' : Math.round(n) < 0 ? '−£' : '£') + Math.round(Math.abs(n)).toLocaleString('en-GB')
@@ -25,16 +25,21 @@ function Rows({ title, rows, total }) {
   )
 }
 
-// Why net worth moved: where the change happened, and what caused it.
-export default function ChangeCard({ previous, current }) {
-  const categories = changeByCategory(previous, current)
+// Why net worth moved: where the change happened, and what caused it. With
+// previousReal, the earlier month in current prices, the change is after inflation.
+export default function ChangeCard({ previous, previousReal, current }) {
+  const start = previousReal ?? previous
+  const categories = changeByCategory(start, current)
   if (!categories) return null
-  const causes = changeByCause(previous, current)
-  const total = current.netWorth - previous.netWorth
+  const nominalCauses = changeByCause(previous, current)
+  const causes = previousReal ? withInflation(nominalCauses, previous.netWorth, previousReal.netWorth) : nominalCauses
+  const total = current.netWorth - start.netWorth
 
   return (
     <div className="card">
-      <p className="text-text-muted text-xs uppercase tracking-widest mb-4">What changed since {previous.month}</p>
+      <p className="text-text-muted text-xs uppercase tracking-widest mb-4">
+        What changed since {previous.month}{previousReal && ', after inflation'}
+      </p>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-x-10 gap-y-6">
         <Rows title="Where" rows={categories} total={total} />
         {causes ? (
@@ -53,6 +58,7 @@ export default function ChangeCard({ previous, current }) {
         <p className="text-text-muted text-xs mt-4">
           Interest counts as cash saved. Money paid in is the change in units at the average of the two prices, so it
           relies on the units you enter each month.
+          {previousReal && ` Lost to inflation is what your ${previous.month} net worth would have had to grow by to buy the same.`}
         </p>
       )}
     </div>
