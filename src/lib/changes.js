@@ -24,6 +24,13 @@ export function changeByCategory(previous, current) {
   }))
 }
 
+// In inflation-adjusted terms the earlier net wealth is worth more in later prices, so the
+// change is smaller by that difference. It gets its own row next to the nominal causes.
+export function withInflation(causes, previousNominal, previousReal) {
+  const amount = previousNominal - previousReal
+  return causes && [...causes, { key: 'inflation', label: 'Lost to inflation', amount }]
+}
+
 // Null when the earlier entry was imported or saved before details were recorded.
 export function changeByCause(previous, current) {
   if (!previous.detail || !current.detail) return null

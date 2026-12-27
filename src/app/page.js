@@ -5,6 +5,7 @@ import dynamic from 'next/dynamic'
 import { summariseWealth } from '@/lib/netWorth'
 import BackupNotice from '@/components/BackupNotice'
 import { fmtBackupTime, useBackup } from '@/components/useBackup'
+import { usePriceBasis } from '@/components/usePriceBasis'
 
 const OverviewTab = dynamic(() => import('@/components/OverviewTab'), { ssr: false })
 const AccountsTab = dynamic(() => import('@/components/AccountsTab'), { ssr: false })
@@ -28,6 +29,8 @@ export default function Home() {
   const [showModal, setShowModal] = useState(false)
   const [showBackups, setShowBackups] = useState(false)
   const { backup, setBackup, refresh: refreshBackup } = useBackup()
+  // 'nominal' or 'real' for the whole app, and the price index that 'real' needs
+  const { priceBasis, setPriceBasis, inflation } = usePriceBasis()
 
   const fetchData = useCallback(async () => {
     try {
@@ -190,6 +193,9 @@ export default function Home() {
             history={history}
             onHistoryUpdate={setHistory}
             onWealthUpdate={setWealth}
+            priceBasis={priceBasis}
+            onPriceBasisChange={setPriceBasis}
+            inflation={inflation}
           />
         )}
         {activeTab === 'Accounts' && (

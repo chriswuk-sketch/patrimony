@@ -26,3 +26,6 @@ export function monthLabelToSortKey(label) {
   const month = MONTHS.indexOf(name)
   return month === -1 || !/^\d{4}$/.test(year) ? 0 : Number(year) * 12 + month
 }
+
+// 'YYYY-MM' of a sort key.
+export const sortKeyToMonth = (key) => `${Math.floor(key / 12)}-${String((key % 12) + 1).padStart(2, '0')}`
