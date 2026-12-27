@@ -1,5 +1,3 @@
-import { mortgageSchedule } from './mortgage.js'
-
 export function hasOwnership(residence) {
   const { deposit, purchasePrice, ownership } = residence ?? {}
   const mine = ownership?.myDeposit
@@ -19,12 +17,6 @@ export function ownershipShare(residence, balance) {
   if (!hasOwnership(residence)) return 1
   const repaid = capitalRepaid(residence, balance)
   return (residence.ownership.myDeposit + repaid) / (residence.deposit + repaid)
-}
-
-// The share in a past 'YYYY-MM' month whose balance was not recorded, from the schedule.
-export function scheduledShare(residence, month) {
-  const loan = residence.purchasePrice - residence.deposit
-  return ownershipShare(residence, mortgageSchedule(residence, month)?.outstandingBalance ?? loan)
 }
 
 export const fmtShare = (share) =>

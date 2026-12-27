@@ -166,7 +166,7 @@ export default function OverviewTab({ wealth, history, onHistoryUpdate }) {
       </div>
 
       {unsettled.length > 0 && (
-        <HistoryShareNotice count={unsettled.length} onSettled={onHistoryUpdate} />
+        <HistoryShareNotice months={unsettled.map((d) => d.month)} onSettled={onHistoryUpdate} />
       )}
 
       {/* Summary cards */}
