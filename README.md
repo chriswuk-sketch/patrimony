@@ -12,7 +12,7 @@ A personal wealth dashboard built with Next.js. Track your net worth, investment
 - **Accounts** — Cash, ISA, and pension holdings with live prices pulled from Yahoo Finance.
 - **Pension** — Project your pension pot to retirement with contribution modelling, year-on-year growth assumptions, and real-value (inflation-adjusted) output.
 - **Budget** — Three-pot planning tool (Core Expenses / Savings / Free Expenditure) with itemised expense tracking.
-- **Property** — Estimate your property's current value using the UK Land Registry House Price Index, with a 12-month projection and full equity breakdown (capital repaid vs. price appreciation).
+- **Property** — Estimate your property's current value using the UK Land Registry House Price Index, with a 12-month projection and full equity breakdown (capital repaid vs. price appreciation). Choose whether that estimate or your own figure counts towards net worth; once you use the estimate, each monthly update fills in the latest one for you to confirm.
 
 ## Stack
 
@@ -48,6 +48,10 @@ A personal wealth dashboard built with Next.js. Track your net worth, investment
 
   npm run dev
   Open http://localhost:3000 in your browser.
+
+## Tests
+
+  npm test
 
 ## Data & Privacy
 All data is stored in the /data folder on your own machine. These files are excluded from git via .gitignore and will never be committed or pushed to GitHub. The app makes two external network requests:

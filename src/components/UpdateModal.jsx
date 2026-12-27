@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
+import PropertyValueField from './PropertyValueField'
 
 function Section({ title, children }) {
   return (
@@ -68,6 +69,10 @@ export default function UpdateModal({ onClose, onSaved, wealth }) {
       })
     }
   }, [wealth])
+
+  const handlePropertyValue = (value, estimateMonth) => {
+    setForm((prev) => ({ ...prev, propertyValue: value, propertyValueMonth: estimateMonth }))
+  }
 
   const handleChange = (e) => {
     const { name, value } = e.target
@@ -198,11 +203,11 @@ export default function UpdateModal({ onClose, onSaved, wealth }) {
 
           {/* Property */}
           <Section title="Property">
-            <Field
-              label="Property Estimated Value"
-              name="propertyValue"
+            <PropertyValueField
+              residence={wealth?.property?.primaryResidence}
               value={form.propertyValue}
-              onChange={handleChange}
+              estimateMonth={form.propertyValueMonth}
+              onChange={handlePropertyValue}
             />
             <Field
               label="Mortgage Balance"

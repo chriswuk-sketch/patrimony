@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import fs from 'fs'
 import path from 'path'
+import { withPropertyValue } from '@/lib/propertyEstimate'
 
 const dataPath = path.join(process.cwd(), 'data', 'wealth.json')
 
@@ -72,8 +73,11 @@ export async function POST(request) {
     } else {
       updatedProperty = {
         primaryResidence: {
-          ...existing.property.primaryResidence,
-          estimatedValue: body.propertyValue ?? existing.property.primaryResidence.estimatedValue,
+          ...withPropertyValue(
+            existing.property.primaryResidence,
+            body.propertyValue ?? existing.property.primaryResidence.estimatedValue,
+            body.propertyValueMonth
+          ),
           mortgageBalance: body.mortgageBalance ?? existing.property.primaryResidence.mortgageBalance,
         },
       }
