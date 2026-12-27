@@ -50,6 +50,18 @@ A personal wealth dashboard built with Next.js. Track your net worth, investment
   npm run dev
   Open http://localhost:3000 in your browser.
 
+## Desktop shortcut (Windows)
+
+Run this once in the project folder:
+
+    npm run shortcut
+
+It puts a **Patrimony** icon on your desktop. Double-click it to start the app and open it in its own window (Edge, or Chrome if Edge is missing). Closing that window stops the app. A minimised console window sits in the taskbar while it runs.
+
+- Code updates appear the next time you open it, and new packages are installed automatically.
+- If you move the project folder, run `npm run shortcut` again.
+- The app started this way is reachable only from your own computer, not from other devices on your network.
+
 ## Data & Privacy
 All data is stored in the /data folder on your own machine. These files are excluded from git via .gitignore and will never be committed or pushed to GitHub. The app makes two external network requests:
 
