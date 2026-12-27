@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import dynamic from 'next/dynamic'
+import { summariseWealth } from '@/lib/netWorth'
 import {
   AreaChart,
   Area,
@@ -84,17 +85,8 @@ export default function OverviewTab({ wealth, history, onHistoryUpdate }) {
   const [showUpload, setShowUpload] = useState(false)
   if (!wealth || !history) return null
 
-  const cash = wealth.cash.accounts.reduce((s, a) => s + a.value, 0)
-  const isa = wealth.isa.holdings.reduce((s, h) => s + h.value, 0)
-  const propertyEquity =
-    wealth.property.primaryResidence.estimatedValue -
-    wealth.property.primaryResidence.mortgageBalance
-  const pension = wealth.pension.holdings.reduce((s, h) => s + h.value, 0)
-  const mortgage = wealth.liabilities.mortgage.balance
-
-  const totalAssets = cash + isa + wealth.property.primaryResidence.estimatedValue + pension
-  const totalLiabilities = mortgage
-  const netWorth = totalAssets - totalLiabilities
+  const { cash, isa, pension, propertyEquity, totalAssets, totalLiabilities, netWorth } =
+    summariseWealth(wealth)
 
   const historyData = history.history || []
   const hasBreakdown = historyData.some(

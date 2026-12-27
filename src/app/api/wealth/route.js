@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { withPropertyValue } from '@/lib/propertyEstimate'
 import fs from 'fs'
 import path from 'path'
 
@@ -78,8 +79,11 @@ export async function POST(request) {
     } else {
       updatedProperty = {
         primaryResidence: {
-          ...existing.property.primaryResidence,
-          estimatedValue: numberOr(body.propertyValue, existing.property.primaryResidence.estimatedValue),
+          ...withPropertyValue(
+            existing.property.primaryResidence,
+            numberOr(body.propertyValue, existing.property.primaryResidence.estimatedValue),
+            body.propertyValueMonth
+          ),
           mortgageBalance: numberOr(body.mortgageBalance, existing.property.primaryResidence.mortgageBalance),
         },
       }

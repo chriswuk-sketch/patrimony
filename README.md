@@ -10,10 +10,10 @@ A personal wealth dashboard built with Next.js. Track your net worth, investment
 
 - **Overview** — Net worth summary with a stacked area chart broken down by cash, investments, pensions, and property. Import your history via CSV.
 - **Accounts** — Cash, ISA, and pension holdings with live prices pulled from Yahoo Finance.
-- **Monthly update** — Proposes ISA and pension values (units × live price) and the mortgage balance (from the repayment schedule) for you to check before saving. Savings and the property value are typed in. If a value can't be calculated, the last one is kept and the form says why.
+- **Monthly update** — Proposes ISA and pension values (units × live price) and the mortgage balance (from the repayment schedule) for you to check before saving. The property value is filled in from the Land Registry estimate if you have chosen to use it; otherwise you type it in, like your savings. If a value can't be calculated, the last one is kept and the form says why.
 - **Pension** — Project your pension pot to retirement with contribution modelling, year-on-year growth assumptions, and real-value (inflation-adjusted) output.
 - **Budget** — Three-pot planning tool (Core Expenses / Savings / Free Expenditure) with itemised expense tracking.
-- **Property** — Estimate your property's current value using the UK Land Registry House Price Index, with a 12-month projection and full equity breakdown (capital repaid vs. price appreciation).
+- **Property** — Estimate your property's current value using the UK Land Registry House Price Index, with a 12-month projection and full equity breakdown (capital repaid vs. price appreciation). Choose whether that estimate or your own figure counts towards net worth; once you use the estimate, each monthly update fills in the latest one for you to confirm.
 
 ## Stack
 

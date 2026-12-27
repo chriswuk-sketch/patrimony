@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { withPropertyValue } from '@/lib/propertyEstimate'
 
 export default function ManagePropertyModal({ property, liabilities, onClose, onSaved }) {
   const residence = property.primaryResidence
@@ -26,10 +27,9 @@ export default function ManagePropertyModal({ property, liabilities, onClose, on
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           propertyResidence: {
-            ...residence,
+            ...withPropertyValue(residence, Number(propValue) || 0),
             institution:    propInstitution,
             address:        propAddress,
-            estimatedValue: Number(propValue)    || 0,
             mortgageBalance: Number(mortBalance) || 0,
           },
           mortgageData: {

@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect, useRef } from 'react'
+import PropertyValueField from './PropertyValueField'
 import ProposalNote from './ProposalNote'
 import { useMonthlyProposals } from './useMonthlyProposals'
 
@@ -99,6 +100,10 @@ export default function UpdateModal({ onClose, onSaved, wealth }) {
       })
     }
   }, [wealth])
+
+  const handlePropertyValue = (value, estimateMonth) => {
+    setForm((prev) => ({ ...prev, propertyValue: value, propertyValueMonth: estimateMonth }))
+  }
 
   const proposals = useMonthlyProposals(wealth)
   const edited = useRef(new Set())
@@ -231,11 +236,11 @@ export default function UpdateModal({ onClose, onSaved, wealth }) {
 
           {/* Property */}
           <Section title="Property">
-            <Field
-              label="Property Estimated Value"
-              name="propertyValue"
+            <PropertyValueField
+              residence={wealth?.property?.primaryResidence}
               value={form.propertyValue}
-              onChange={handleChange}
+              estimateMonth={form.propertyValueMonth}
+              onChange={handlePropertyValue}
             />
             <Field
               label="Mortgage Balance"

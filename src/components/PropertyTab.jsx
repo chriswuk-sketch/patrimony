@@ -8,6 +8,10 @@ import {
   ResponsiveContainer, ReferenceLine, CartesianGrid,
 } from 'recharts'
 
+import { addMonths, fmtMonth, todayMonth } from '@/lib/months'
+import { buildChartData, estimatePropertyValue } from '@/lib/propertyEstimate'
+import { loadHpi } from '@/lib/hpi'
+import PropertyValueCard from './PropertyValueCard'
 import { balanceAfter, mortgageSchedule } from '@/lib/mortgage'
 
 const ManageHpiModal = dynamic(() => import('./ManageHpiModal'), { ssr: false })
@@ -17,127 +21,7 @@ const ManageHpiModal = dynamic(() => import('./ManageHpiModal'), { ssr: false })
 const fmt    = (n) => '£' + Math.round(Math.abs(n)).toLocaleString('en-GB')
 const fmtPct = (n) => (n >= 0 ? '+' : '') + n.toFixed(1) + '%'
 
-const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec']
-
-function fmtMonth(yyyymm) {
-  const [y, m] = yyyymm.split('-')
-  return `${MONTHS[parseInt(m, 10) - 1]} ${y}`
-}
-
-function addMonths(yyyymm, n) {
-  const [y, m] = yyyymm.split('-').map(Number)
-  const d = new Date(y, m - 1 + n, 1)
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
-}
-
-function todayMonth() {
-  const d = new Date()
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
-}
-
-const CACHE_VERSION = 'v1'
-const CACHE_TTL = 24 * 60 * 60 * 1000
-
-function cacheKey(la, type) { return `hpi_${CACHE_VERSION}_${la}_${type}` }
-
-function readCache(la, type) {
-  try {
-    const raw = localStorage.getItem(cacheKey(la, type))
-    if (!raw) return null
-    const { data, ts } = JSON.parse(raw)
-    if (Date.now() - ts > CACHE_TTL) return null
-    return data
-  } catch { return null }
-}
-
-function writeCache(la, type, data) {
-  try {
-    localStorage.setItem(cacheKey(la, type), JSON.stringify({ data, ts: Date.now() }))
-  } catch {}
-}
-
 // ── Chart data builders ───────────────────────────────────────────────────────
-
-function buildChartData(hpiData, purchasePrice, purchaseDate, growthRateOverride, applyOverrideToHistory) {
-  if (!hpiData || hpiData.length < 6) return null
-
-  const purchaseEntry = hpiData.find(d => d.month >= purchaseDate) ?? hpiData[0]
-  const hpiBase = purchaseEntry.index
-
-  const fromPurchase = hpiData.filter(d => d.month >= purchaseDate)
-  if (fromPurchase.length < 2) return null
-
-  // Compute growth rates first — needed for both history override and projection
-  const last13  = hpiData.slice(-Math.min(13, hpiData.length))
-  const nMonths = last13.length - 1
-  const hpiAnnualGrowth = nMonths > 0
-    ? Math.pow(last13[last13.length - 1].index / last13[0].index, 12 / nMonths) - 1
-    : 0.03
-
-  const annualGrowth  = growthRateOverride != null ? growthRateOverride / 100 : hpiAnnualGrowth
-  const monthlyGrowth = Math.pow(1 + annualGrowth, 1 / 12) - 1
-
-  const [purchaseYear, purchaseMonth] = purchaseDate.split('-').map(Number)
-
-  const useOverrideHistory = growthRateOverride != null && applyOverrideToHistory
-
-  const historical = fromPurchase.map(d => {
-    let value
-    if (useOverrideHistory) {
-      const [dy, dm] = d.month.split('-').map(Number)
-      const monthsElapsed = (dy - purchaseYear) * 12 + (dm - purchaseMonth)
-      value = Math.round(purchasePrice * Math.pow(1 + monthlyGrowth, monthsElapsed))
-    } else {
-      value = Math.round(purchasePrice * d.index / hpiBase)
-    }
-    return { month: d.month, label: fmtMonth(d.month), value, projection: undefined, projLow: undefined, sdBand: undefined }
-  })
-
-  // SD band always uses HPI historical volatility regardless of override
-  const last37 = hpiData.slice(-Math.min(37, hpiData.length))
-  const returns = []
-  for (let i = 1; i < last37.length; i++) {
-    returns.push(last37[i].index / last37[i - 1].index - 1)
-  }
-  const mean     = returns.reduce((s, r) => s + r, 0) / (returns.length || 1)
-  const variance = returns.reduce((s, r) => s + Math.pow(r - mean, 2), 0) / (returns.length || 1)
-  const monthlySD = Math.sqrt(Math.max(variance, 0))
-
-  const latestEntry = fromPurchase[fromPurchase.length - 1]
-  const latestValue = useOverrideHistory
-    ? historical[historical.length - 1].value
-    : Math.round(purchasePrice * latestEntry.index / hpiBase)
-  const latestMonth = latestEntry.month
-
-  const projection = []
-  for (let m = 1; m <= 12; m++) {
-    const month   = addMonths(latestMonth, m)
-    const projVal = Math.round(latestValue * Math.pow(1 + monthlyGrowth, m))
-    const sdHalf  = Math.round(latestValue * monthlySD * Math.sqrt(m))
-    projection.push({
-      month,
-      label:      fmtMonth(month),
-      value:      undefined,
-      projection: projVal,
-      projLow:    Math.max(projVal - sdHalf, 0),
-      sdBand:     sdHalf * 2,
-    })
-  }
-
-  return {
-    chartData: [...historical, ...projection],
-    stats: {
-      purchasePrice,
-      currentValue:   latestValue,
-      latestMonth,
-      gain:           latestValue - purchasePrice,
-      gainPct:        (latestValue - purchasePrice) / purchasePrice * 100,
-      annualGrowth:   annualGrowth * 100,
-      hpiAnnualGrowth: hpiAnnualGrowth * 100,
-      usingOverride:  growthRateOverride != null,
-    },
-  }
-}
 
 function buildEquityData(hpiData, purchasePrice, purchaseDate, deposit, interestRate, mortgageTerm, growthRateOverride) {
   if (!hpiData || deposit == null || !interestRate || !mortgageTerm) return null
@@ -273,25 +157,17 @@ export default function PropertyTab({ wealth, onWealthUpdate }) {
     if (!isConfigured) return
     setFetchError(null)
 
-    const cached = readCache(localAuthority, propertyType)
-    if (cached) { setHpiRaw(cached); return }
-
     setLoading(true)
     try {
-      const from   = addMonths(purchaseDate, -3)
-      const params = new URLSearchParams({ la: localAuthority, type: propertyType ?? '', from })
-      const res    = await fetch(`/api/hpi?${params}`)
-      const json   = await res.json()
-      if (!res.ok) throw new Error(json.error ?? 'Unknown error')
-      setHpiRaw(json.data)
-      setUsedFallback(json.usedFallback)
-      writeCache(localAuthority, propertyType, json.data)
+      const { data, usedFallback } = await loadHpi(localAuthority, propertyType)
+      setHpiRaw(data)
+      setUsedFallback(usedFallback)
     } catch (err) {
       setFetchError(err.message)
     } finally {
       setLoading(false)
     }
-  }, [isConfigured, localAuthority, propertyType, purchaseDate])
+  }, [isConfigured, localAuthority, propertyType])
 
   useEffect(() => { fetchHpi() }, [fetchHpi])
 
@@ -304,6 +180,11 @@ export default function PropertyTab({ wealth, onWealthUpdate }) {
         )
       : null,
     [hpiRaw, purchasePrice, purchaseDate, growthRateOverride, applyOverrideToHistory]
+  )
+
+  const estimate = useMemo(
+    () => estimatePropertyValue({ purchasePrice, purchaseDate }, hpiRaw),
+    [hpiRaw, purchasePrice, purchaseDate]
   )
 
   const mortgageSummary = useMemo(
@@ -401,6 +282,12 @@ export default function PropertyTab({ wealth, onWealthUpdate }) {
               <span>⚙</span> Settings
             </button>
           </div>
+
+          <PropertyValueCard
+            residence={residence}
+            estimate={loading ? null : estimate}
+            onSaved={onWealthUpdate}
+          />
 
           {/* Loading */}
           {loading && (

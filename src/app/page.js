@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback } from 'react'
 import dynamic from 'next/dynamic'
+import { summariseWealth } from '@/lib/netWorth'
 
 const OverviewTab = dynamic(() => import('@/components/OverviewTab'), { ssr: false })
 const AccountsTab = dynamic(() => import('@/components/AccountsTab'), { ssr: false })
@@ -14,19 +15,6 @@ const TABS = ['Overview', 'Accounts', 'Pension', 'Budget', 'Property']
 
 function fmt(n) {
   return '£' + Math.round(n).toLocaleString('en-GB')
-}
-
-function computeNetWorth(wealth) {
-  if (!wealth) return 0
-  const cashTotal = wealth.cash.accounts.reduce((s, a) => s + a.value, 0)
-  const isaTotal = wealth.isa.holdings.reduce((s, h) => s + h.value, 0)
-  const pensionTotal = wealth.pension.holdings.reduce((s, h) => s + h.value, 0)
-  const assets =
-    cashTotal +
-    isaTotal +
-    wealth.property.primaryResidence.estimatedValue +
-    pensionTotal
-  return assets - wealth.liabilities.mortgage.balance
 }
 
 export default function Home() {
@@ -75,7 +63,7 @@ export default function Home() {
       })
     : '—'
 
-  const netWorth = computeNetWorth(wealth)
+  const netWorth = wealth ? summariseWealth(wealth).netWorth : 0
 
   if (loading) {
     return (
