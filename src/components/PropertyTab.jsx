@@ -12,7 +12,7 @@ import { addMonths, fmtMonth, todayMonth } from '@/lib/months'
 import { buildChartData, estimatePropertyValue } from '@/lib/propertyEstimate'
 import { loadHpi } from '@/lib/hpi'
 import PropertyValueCard from './PropertyValueCard'
-import { balanceAfter, mortgageSchedule } from '@/lib/mortgage'
+import { balanceAfter, monthsBetween, mortgageSchedule } from '@/lib/mortgage'
 
 const ManageHpiModal = dynamic(() => import('./ManageHpiModal'), { ssr: false })
 
@@ -38,8 +38,8 @@ function buildEquityData(hpiData, purchasePrice, purchaseDate, deposit, interest
     ? Math.pow(1 + growthRateOverride / 100, 1 / 12) - 1
     : null
 
-  const equityData = fromPurchase.map((d, i) => {
-    const balance = balanceAfter(loanAmount, interestRate, mortgageTerm, i)
+  const equityData = fromPurchase.map((d) => {
+    const balance = balanceAfter(loanAmount, interestRate, mortgageTerm, monthsBetween(purchaseDate, d.month))
     const capitalRepaid  = Math.round(loanAmount - balance)
     let estimatedValue
     if (useOverride) {
@@ -124,7 +124,7 @@ function EquityTooltip({ active, payload, label }) {
         </div>
         <div className="border-t border-white/5 mt-1.5 pt-1.5 flex justify-between gap-4">
           <span className="text-text-muted text-xs font-semibold">Total equity</span>
-          <span className="text-gold text-xs font-semibold">{fmt(totalEquity)}</span>
+          <span className="text-gold text-xs font-semibold">{totalEquity < 0 && '−'}{fmt(totalEquity)}</span>
         </div>
       </div>
     </div>
@@ -513,7 +513,7 @@ export default function PropertyTab({ wealth, onWealthUpdate }) {
                     <div className="card text-center">
                       <p className="text-text-muted text-xs uppercase tracking-widest mb-1">Total Equity</p>
                       <p className="font-playfair text-2xl font-bold text-gold">
-                        {fmt(equityResult.equityStats.totalEquity)}
+                        {equityResult.equityStats.totalEquity < 0 && '−'}{fmt(equityResult.equityStats.totalEquity)}
                       </p>
                       <p className="text-text-muted text-xs mt-1">inc. {fmt(Number(deposit))} deposit</p>
                     </div>

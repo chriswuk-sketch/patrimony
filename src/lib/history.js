@@ -1,16 +1,8 @@
 import fs from 'fs'
 import path from 'path'
+import { MONTHS, monthLabelToSortKey } from './months.js'
 
 const historyPath = path.join(process.cwd(), 'data', 'history.json')
-
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
-
-function monthLabelToSortKey(label) {
-  const parts = String(label).split(' ')
-  const mi = MONTHS.indexOf(parts[0])
-  const year = parseInt(parts[1], 10)
-  return isNaN(year) || mi === -1 ? 0 : year * 12 + mi
-}
 
 // Accepts { history: [{ month }] } and the bare [{ date }] array used by
 // data/history.example.json. A missing file is an empty history; an unreadable
@@ -44,6 +36,12 @@ export function writeHistory(entries) {
   return updated
 }
 
+// 'YYYY-MM-DD' in local time: toISOString gives yesterday just after midnight in summer.
+export function localDate(d) {
+  const pad = (n) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+}
+
 // Net wealth on a given date, in the same shape as an imported CSV row.
 // Property is net of the mortgage, so the four categories add up to netWorth.
 export function buildSnapshot(wealth, now) {
@@ -55,10 +53,9 @@ export function buildSnapshot(wealth, now) {
     (Number(wealth.property.primaryResidence.estimatedValue) || 0) -
     (Number(wealth.liabilities.mortgage.balance) || 0)
 
-  const pad = (n) => String(n).padStart(2, '0')
   return {
     month: `${MONTHS[now.getMonth()]} ${now.getFullYear()}`,
-    recordedOn: `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`,
+    recordedOn: localDate(now),
     netWorth: cash + pensions + investments + property,
     cash,
     pensions,

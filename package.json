@@ -6,7 +6,7 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint",
+    "lint": "eslint --ext .js,.jsx,.mjs src scripts tests",
     "test": "node --test tests/*.test.js",
     "app": "node scripts/launch.mjs",
     "shortcut": "node scripts/create-shortcut.mjs"

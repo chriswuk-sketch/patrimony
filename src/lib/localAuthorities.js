@@ -55,11 +55,11 @@ export const LOCAL_AUTHORITIES = [
   'East Cambridgeshire', 'East Devon', 'East Hampshire', 'East Hertfordshire',
   'East Lindsey', 'Eastbourne', 'Eastleigh', 'Elmbridge', 'Epping Forest',
   'Epsom and Ewell', 'Exeter', 'Fareham', 'Forest of Dean', 'Guildford',
-  'Harlow', 'Harrogate', 'Hertsmere', 'High Peak', 'Huntingdonshire',
+  'Harlow', 'Hertsmere', 'High Peak', 'Huntingdonshire',
   'Hyndburn', 'Ipswich', 'Lancaster', 'Lichfield', 'Maidstone', 'Maldon',
   'Mid Sussex', 'Mole Valley', 'New Forest', 'North Norfolk', 'Norwich',
   'Oxford', 'Reigate and Banstead', 'Runnymede', 'Rushcliffe', 'Rother',
-  'Selby', 'Sevenoaks', 'South Cambridgeshire', 'South Norfolk', 'South Oxfordshire',
+  'Sevenoaks', 'South Cambridgeshire', 'South Norfolk', 'South Oxfordshire',
   'Spelthorne', 'St Albans', 'Stroud', 'Surrey Heath', 'Swale', 'Tandridge',
   'Teignbridge', 'Test Valley', 'Three Rivers', 'Tonbridge and Malling',
   'Tunbridge Wells', 'Uttlesford', 'Vale of White Horse', 'Waverley',
@@ -74,10 +74,22 @@ export const LOCAL_AUTHORITIES = [
   'Torfaen', 'Vale of Glamorgan', 'Wrexham',
 ].sort()
 
+// Areas whose official index name differs from the short name in the list above
+const OFFICIAL_NAMES = {
+  Bristol: 'City of Bristol',
+  Derby: 'City of Derby',
+  Durham: 'County Durham',
+  'Kingston upon Hull': 'City of Kingston upon Hull',
+  Nottingham: 'City of Nottingham',
+  Peterborough: 'City of Peterborough',
+  Plymouth: 'City of Plymouth',
+  Westminster: 'City of Westminster',
+}
+
 // Derives the Land Registry URI slug from an LA name
 // e.g. "Kensington and Chelsea" → "kensington-and-chelsea"
 export function laToSlug(name) {
-  return name
+  return (OFFICIAL_NAMES[name] ?? name)
     .toLowerCase()
     .replace(/\s+/g, '-')
     .replace(/[^a-z0-9-]/g, '')

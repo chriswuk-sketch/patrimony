@@ -11,10 +11,8 @@ const ManagePropertyModal = dynamic(() => import('./ManagePropertyModal'), { ssr
 const fmt = (n) => '£' + Math.round(n).toLocaleString('en-GB')
 
 const PALETTE = ['#ff6b6b', '#4cc97a', '#4c8ec9', '#c9a84c', '#9b4cc9', '#4cc9c9', '#ff9f43', '#a29bfe']
-const STATIC_COLORS = {
-  'Primary Home': '#c9a84c',
-  Nationwide: '#9b4cc9',
-}
+const PROPERTY_COLOR = '#c9a84c'
+const MORTGAGE_COLOR = '#9b4cc9'
 
 function ColorDot({ color }) {
   return (
@@ -251,14 +249,14 @@ export default function AccountsTab({ wealth, onWealthUpdate }) {
         {/* Property */}
         <AssetCard title="Property" total={fmt(propertyEquity)} action={<ManageButton onClick={() => setShowManageProperty(true)} />}>
           <AccountRow
-            color={STATIC_COLORS['Primary Home']}
-            institution="Primary Home"
+            color={PROPERTY_COLOR}
+            institution={property.primaryResidence.institution || 'Primary Home'}
             value={fmt(property.primaryResidence.estimatedValue)}
             sub="Estimated value"
           />
           <AccountRow
-            color={STATIC_COLORS['Nationwide']}
-            institution="Nationwide"
+            color={MORTGAGE_COLOR}
+            institution={liabilities.mortgage.institution || 'Mortgage'}
             value={`-${fmt(liabilities.mortgage.balance)}`}
             sub="Mortgage outstanding"
             red
@@ -320,8 +318,8 @@ export default function AccountsTab({ wealth, onWealthUpdate }) {
           <ManageButton onClick={() => setShowManageProperty(true)} />
         </div>
         <AccountRow
-          color={STATIC_COLORS['Nationwide']}
-          institution="Nationwide"
+          color={MORTGAGE_COLOR}
+          institution={liabilities.mortgage.institution || 'Mortgage'}
           value={`-${fmt(liabilities.mortgage.balance)}`}
           sub={`Mortgage · £${liabilities.mortgage.monthlyPayment}/month`}
           red

@@ -1,4 +1,4 @@
-const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec']
+export const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec']
 
 export function fmtMonth(yyyymm) {
   const [y, m] = yyyymm.split('-')
@@ -14,4 +14,11 @@ export function addMonths(yyyymm, n) {
 export function todayMonth() {
   const d = new Date()
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
+}
+
+// Sort key of a history label such as 'Jan 2025', or 0 if it isn't one.
+export function monthLabelToSortKey(label) {
+  const [name, year] = String(label).split(' ')
+  const month = MONTHS.indexOf(name)
+  return month === -1 || !/^\d{4}$/.test(year) ? 0 : Number(year) * 12 + month
 }
