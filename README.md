@@ -56,7 +56,7 @@ Run this once in the project folder:
 
     npm run shortcut
 
-It puts a **Patrimony** icon on your desktop. Double-click it to start the app and open it in its own window (Edge, or Chrome if Edge is missing). Closing that window stops the app. A minimised console window sits in the taskbar while it runs.
+It puts a **Patrimony** icon on your desktop. Double-click it to start the app and open it in its own window (Edge, or Chrome if Edge is missing). The app stops a few seconds after you close that window. A minimised console window sits in the taskbar while it runs.
 
 - Code updates appear the next time you open it, and new packages are installed automatically.
 - If you move the project folder, run `npm run shortcut` again.

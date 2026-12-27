@@ -1,7 +1,8 @@
 // Starts Patrimony, opens it in its own window, and stops it when that window closes.
 // Run by the desktop shortcut (see create-shortcut.mjs) or with `npm run app`.
-import { spawn, spawnSync } from 'node:child_process'
+import { execFile, spawn, spawnSync } from 'node:child_process'
 import fs from 'node:fs'
+import http from 'node:http'
 import net from 'node:net'
 import os from 'node:os'
 import path from 'node:path'
@@ -12,6 +13,8 @@ const isWindows = process.platform === 'win32'
 const FIRST_PORT = 3000
 const LAST_PORT = 3010
 const START_TIMEOUT_MS = 120_000
+const WINDOW_CHECK_MS = 2_000
+const CHECKS_BEFORE_STOP = 3 // more than one, so that reloading the page doesn't stop the app
 
 let server = null
 
@@ -19,13 +22,22 @@ function urlFor(port) {
   return `http://localhost:${port}`
 }
 
-async function isPatrimony(port, timeoutMs = 5_000) {
-  try {
-    const res = await fetch(urlFor(port), { signal: AbortSignal.timeout(timeoutMs) })
-    return res.ok && (await res.text()).includes('Patrimony')
-  } catch {
-    return false
-  }
+function sleep(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms))
+}
+
+// Uses http rather than fetch, which would keep a connection open and look like an open window.
+function isPatrimony(port, timeoutMs) {
+  return new Promise((resolve) => {
+    const request = http.get(urlFor(port), { agent: false, signal: AbortSignal.timeout(timeoutMs) }, (res) => {
+      let body = ''
+      res.setEncoding('utf8')
+      res.on('data', (chunk) => { body += chunk })
+      res.on('end', () => resolve(res.statusCode === 200 && body.includes('Patrimony')))
+      res.on('error', () => resolve(false))
+    })
+    request.on('error', () => resolve(false))
+  })
 }
 
 function canConnect(port, host) {
@@ -89,7 +101,7 @@ async function startServer(port) {
   while (Date.now() < deadline) {
     if (failed) throw new Error('The app stopped while starting. Run "npm run app" in the Patrimony folder to see why.')
     if (await isPatrimony(port, 60_000)) return
-    await new Promise((resolve) => setTimeout(resolve, 300))
+    await sleep(300)
   }
   throw new Error('The app did not start within two minutes.')
 }
@@ -111,28 +123,53 @@ function findBrowser() {
     .find((file) => fs.existsSync(file)) ?? null
 }
 
-// Resolves to true once the window has been closed, or false if that can't be known.
 function openWindow(url) {
   const browser = findBrowser()
   if (!browser) {
     console.log(`Open ${url} in your browser.`)
-    return Promise.resolve(false)
+    return Promise.resolve()
   }
-  // A separate profile gives the window its own browser process, so its exit means the window closed.
   const profile = path.join(process.env.LOCALAPPDATA ?? path.join(os.homedir(), '.cache'), 'Patrimony', 'browser')
-  const openedAt = Date.now()
   const child = spawn(browser, [
     `--app=${url}`,
     `--user-data-dir=${profile}`,
     '--no-first-run',
     '--no-default-browser-check',
     '--disable-background-mode',
-  ], { stdio: 'ignore' })
+  ], { stdio: 'ignore', detached: true })
+  child.unref()
   return new Promise((resolve, reject) => {
+    child.once('spawn', resolve)
     child.once('error', reject)
-    // An immediate exit means the window was handed to a browser process that was already running.
-    child.once('exit', () => resolve(Date.now() - openedAt > 3_000))
   })
+}
+
+// An open page holds a connection to the dev server for live updates.
+function hasOpenPage(port) {
+  return new Promise((resolve) => {
+    execFile('netstat', ['-an'], { windowsHide: true, maxBuffer: 16 * 1024 * 1024 }, (error, output) => {
+      if (error) return resolve(null)
+      const connection = new RegExp(`^\\s*tcp\\S*\\s.*?[.:]${port}\\s+\\S+\\s+ESTABLISHED`, 'im')
+      resolve(connection.test(output))
+    })
+  })
+}
+
+// The browser process can't be used for this: Edge can hand the window to another
+// process, or keep running in the background after the window has closed.
+async function waitUntilPageCloses(port) {
+  let seen = false
+  let missed = 0
+  while (missed < CHECKS_BEFORE_STOP) {
+    await sleep(WINDOW_CHECK_MS)
+    const open = await hasOpenPage(port)
+    if (open) {
+      seen = true
+      missed = 0
+    } else if (open === false && seen) {
+      missed++
+    }
+  }
 }
 
 function showError(message) {
@@ -158,11 +195,16 @@ try {
     installPackagesIfNeeded()
     await startServer(port)
   }
-  const closed = await openWindow(urlFor(port))
-  if (closed) stopServer()
-  else if (server) console.log('Patrimony is running. Close this window to stop it.')
+  await openWindow(urlFor(port))
+  // If Patrimony was already running, whatever started it also stops it.
+  if (server) {
+    console.log('Patrimony is running. It stops a few seconds after you close its window.')
+    await waitUntilPageCloses(port)
+    stopServer()
+  }
+  process.exit(0)
 } catch (error) {
   stopServer()
   showError(`Patrimony could not start.\n\n${error.message}`)
-  process.exitCode = 1
+  process.exit(1)
 }
