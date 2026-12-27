@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server'
 import { withPropertyValue } from '@/lib/propertyEstimate'
 import fs from 'fs'
 import path from 'path'
-import { readHistory, mergeHistory, writeHistory, buildSnapshot } from '@/lib/history'
+import { readHistory, mergeHistory, writeHistory, buildSnapshot, localDate } from '@/lib/history'
 
 const dataPath = path.join(process.cwd(), 'data', 'wealth.json')
 
@@ -24,6 +24,7 @@ export async function GET() {
 
 export async function POST(request) {
   try {
+    const now = new Date()
     const body = await request.json()
     const raw = fs.readFileSync(dataPath, 'utf8')
     const existing = JSON.parse(raw)
@@ -105,7 +106,7 @@ export async function POST(request) {
 
     const updated = {
       ...existing,
-      lastUpdated: new Date().toISOString().split('T')[0],
+      lastUpdated: localDate(now),
       cash: updatedCash,
       isa: updatedIsa,
       property: updatedProperty,
@@ -118,7 +119,7 @@ export async function POST(request) {
     // anything, so that an unreadable file fails the save instead of half-saving.
     const isMonthlyUpdate = Boolean(body.cashValues || body.isaValues || body.pensionValues)
     const history = isMonthlyUpdate
-      ? mergeHistory(readHistory(), [buildSnapshot(updated, new Date())])
+      ? mergeHistory(readHistory(), [buildSnapshot(updated, now)])
       : null
 
     fs.writeFileSync(dataPath, JSON.stringify(updated, null, 2))

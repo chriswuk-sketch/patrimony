@@ -37,8 +37,8 @@ export default function Home() {
         historyRes.json(),
         budgetRes.json(),
       ])
-      setWealth(wealthData)
-      setHistory(historyData)
+      setWealth(wealthRes.ok ? wealthData : null)
+      setHistory(historyRes.ok ? historyData : null)
       setBudget(budgetData)
     } catch (err) {
       console.error('Failed to load data:', err)
@@ -83,6 +83,24 @@ export default function Home() {
         <div className="text-center">
           <p className="font-playfair text-gold text-3xl mb-2">Patrimony</p>
           <p className="text-text-muted text-sm animate-pulse">Loading your wealth data…</p>
+        </div>
+      </div>
+    )
+  }
+
+  if (!wealth || !history) {
+    return (
+      <div className="min-h-screen bg-bg-dark flex items-center justify-center p-4">
+        <div className="text-center max-w-md space-y-2">
+          <p className="font-playfair text-gold text-3xl">Patrimony</p>
+          <p className="text-text-primary text-sm">
+            <code>data/{wealth ? 'history' : 'wealth'}.json</code> is missing or can&apos;t be read.
+          </p>
+          <p className="text-text-muted text-sm">
+            If this is a new installation, copy the <code>.example.json</code> files in the <code>data</code>{' '}
+            folder as described in the README, then reload. If you have used Patrimony before, restore
+            the file from a backup.
+          </p>
         </div>
       </div>
     )

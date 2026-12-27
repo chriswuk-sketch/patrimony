@@ -1,133 +1,7 @@
 'use client'
 
 import { useState, useRef } from 'react'
-
-// ── CSV parsing helpers ─────────────────────────────────────────────────────
-
-const MONTHS_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
-const MONTHS_LONG = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
-
-function parseMonthLabel(raw) {
-  const s = raw.trim()
-  if (!s) return null
-
-  if (/^[A-Z][a-z]{2}\s+\d{4}$/.test(s)) return s
-
-  const longMatch = s.match(/^([A-Za-z]+)\s+(\d{4})$/)
-  if (longMatch) {
-    const idx = MONTHS_LONG.findIndex(m => m.toLowerCase() === longMatch[1].toLowerCase())
-    if (idx !== -1) return `${MONTHS_SHORT[idx]} ${longMatch[2]}`
-  }
-
-  const isoMatch = s.match(/^(\d{4})-(\d{2})/)
-  if (isoMatch) {
-    const d = new Date(`${isoMatch[1]}-${isoMatch[2]}-01`)
-    if (!isNaN(d)) return `${MONTHS_SHORT[d.getMonth()]} ${d.getFullYear()}`
-  }
-
-  const slashMatch = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/)
-  if (slashMatch) {
-    const d = new Date(`${slashMatch[3]}-${slashMatch[2].padStart(2, '0')}-${slashMatch[1].padStart(2, '0')}`)
-    if (!isNaN(d)) return `${MONTHS_SHORT[d.getMonth()]} ${d.getFullYear()}`
-  }
-
-  const d = new Date(s)
-  if (!isNaN(d)) return `${MONTHS_SHORT[d.getMonth()]} ${d.getFullYear()}`
-
-  return null
-}
-
-function parseValue(raw) {
-  if (!raw) return null
-  const cleaned = raw.replace(/[£$€\s]/g, '').replace(/,/g, '')
-  const n = parseFloat(cleaned)
-  return isNaN(n) ? null : Math.round(n)
-}
-
-const CAT_KEYWORDS = {
-  cash:        ['cash', 'liquid', 'savings', 'bank', 'current'],
-  pensions:    ['pension', 'sipp', 'retirement', 'drawdown'],
-  investments: ['invest', 'isa', 'stocks', 'shares', 'portfolio'],
-  property:    ['property', 'house', 'home', 'real_estate', 'equity'],
-}
-const DATE_KW  = ['date', 'month', 'period', 'time']
-const VALUE_KW = ['net_worth', 'networth', 'worth', 'value', 'amount', 'balance', 'wealth']
-
-function detectColumns(headers) {
-  let dateCol  = -1
-  let valueCol = -1
-  const cats   = { cash: -1, pensions: -1, investments: -1, property: -1 }
-
-  headers.forEach((h, i) => {
-    const lower = h.toLowerCase().replace(/[\s\-]+/g, '_')
-    if (dateCol === -1 && DATE_KW.some(k => lower.includes(k))) dateCol = i
-    for (const [cat, kws] of Object.entries(CAT_KEYWORDS)) {
-      if (cats[cat] === -1 && kws.some(k => lower.includes(k))) cats[cat] = i
-    }
-    if (valueCol === -1 && VALUE_KW.some(k => lower.replace(/[^a-z_]/g, '').includes(k))) valueCol = i
-  })
-
-  if (dateCol === -1) dateCol = 0
-  const hasBreakdown = Object.values(cats).some(c => c !== -1)
-  if (!hasBreakdown && (valueCol === -1 || valueCol === dateCol)) {
-    valueCol = dateCol === 0 ? 1 : 0
-  }
-
-  return { dateCol, cats, valueCol, hasBreakdown }
-}
-
-function splitCsvLine(line) {
-  const fields = []
-  let cur = ''
-  let inQuote = false
-  for (const ch of line) {
-    if (ch === '"') { inQuote = !inQuote; continue }
-    if (ch === ',' && !inQuote) { fields.push(cur); cur = ''; continue }
-    cur += ch
-  }
-  fields.push(cur)
-  return fields.map(f => f.trim())
-}
-
-function parseCsv(text) {
-  const lines = text.split(/\r?\n/).filter(l => l.trim())
-  if (lines.length < 2) return { rows: [], headers: [], hasBreakdown: false }
-
-  const headers = splitCsvLine(lines[0])
-  const { dateCol, cats, valueCol, hasBreakdown } = detectColumns(headers)
-
-  const rows = []
-  for (let i = 1; i < lines.length; i++) {
-    const cells = splitCsvLine(lines[i])
-    const rawDate = cells[dateCol] ?? ''
-    const month   = parseMonthLabel(rawDate)
-
-    let row = { rawDate, month }
-    let error = !month ? `Cannot parse date "${rawDate}"` : null
-
-    if (hasBreakdown) {
-      let total = 0
-      for (const [cat, col] of Object.entries(cats)) {
-        const val = col !== -1 ? parseValue(cells[col] ?? '') : 0
-        row[cat] = val ?? 0
-        total += row[cat]
-      }
-      row.netWorth = total
-      if (!error && total === 0) error = 'All category values are zero or missing'
-    } else {
-      const rawValue = cells[valueCol] ?? ''
-      row.rawValue  = rawValue
-      row.netWorth  = parseValue(rawValue)
-      if (!error && row.netWorth === null) error = `Cannot parse value "${rawValue}"`
-    }
-
-    row.error = error
-    if (!month && !row.netWorth) continue
-    rows.push(row)
-  }
-
-  return { rows, headers, hasBreakdown }
-}
+import { parseCsv } from '@/lib/historyCsv'
 
 // ── Component ───────────────────────────────────────────────────────────────
 
@@ -136,6 +10,7 @@ const fmt = (n) => '£' + Math.round(n).toLocaleString('en-GB')
 export default function HistoryUploadModal({ existingCount, onClose, onSaved }) {
   const [rows, setRows]               = useState(null)
   const [headers, setHeaders]         = useState([])
+  const [ignored, setIgnored]         = useState([])
   const [hasBreakdown, setHasBreakdown] = useState(false)
   const [mode, setMode]               = useState('merge')
   const [saving, setSaving]           = useState(false)
@@ -151,9 +26,10 @@ export default function HistoryUploadModal({ existingCount, onClose, onSaved }) 
     setError('')
     const reader = new FileReader()
     reader.onload = (e) => {
-      const { rows: parsed, headers: hdrs, hasBreakdown: hb } = parseCsv(e.target.result)
+      const { rows: parsed, headers: hdrs, ignored: ign, hasBreakdown: hb } = parseCsv(e.target.result)
       setRows(parsed)
       setHeaders(hdrs)
+      setIgnored(ign)
       setHasBreakdown(hb)
     }
     reader.readAsText(file)
@@ -273,9 +149,9 @@ export default function HistoryUploadModal({ existingCount, onClose, onSaved }) 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   {[
                     ['date,cash,pensions,investments,property', 'Jun 2025,30400,91936,43264,106800'],
-                    ['month,cash,pensions,investments,property', 'June 2025,£30,400,£91,936,£43,264,£106,800'],
+                    ['month,cash,pensions,investments,property', 'June 2025,"£30,400","£91,936","£43,264","£106,800"'],
                     ['date,net_worth', '2025-06-01,270400'],
-                    ['period,balance', 'Jun 2025,£270,400'],
+                    ['period,balance', 'Jun 2025,"£270,400"'],
                   ].map(([header, example]) => (
                     <div key={header} className="font-mono text-xs bg-card-dark rounded p-2">
                       <p className="text-gold/70">{header}</p>
@@ -314,6 +190,13 @@ export default function HistoryUploadModal({ existingCount, onClose, onSaved }) 
                   {headers.map((h, i) => (
                     <span key={i} className="font-mono text-gold/80">{h}</span>
                   )).reduce((acc, el, i) => i === 0 ? [el] : [...acc, <span key={`sep-${i}`} className="text-text-muted">, </span>, el], [])}
+                </p>
+              )}
+
+              {ignored.length > 0 && (
+                <p className="text-amber-400 text-xs">
+                  Not imported: <span className="font-mono">{ignored.join(', ')}</span>. Only one column is read per
+                  category, so add up columns such as two ISAs before importing.
                 </p>
               )}
 

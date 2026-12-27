@@ -10,9 +10,9 @@ import {
   ResponsiveContainer,
   ReferenceLine,
 } from 'recharts'
+import { projectPension } from '@/lib/pension'
 
 const fmt   = (n) => '£' + Math.round(n).toLocaleString('en-GB')
-const INFLATION = 0.02
 
 const CustomTooltip = ({ active, payload, label }) => {
   if (!active || !payload || !payload.length) return null
@@ -73,21 +73,10 @@ export default function PensionTab({ wealth }) {
 
   const yearsToRetirement = Math.max(retireAge - currentAge, 0)
 
-  // Year-by-year accumulation: contributions grow annually, pot compounds
-  const chartData = useMemo(() => {
-    const data = []
-    let pot = currentPot
-    for (let age = currentAge; age <= retireAge; age++) {
-      const years = age - currentAge
-      const real  = pot / Math.pow(1 + INFLATION, years)
-      data.push({ age, value: Math.round(pot), realValue: Math.round(real) })
-      if (age < retireAge) {
-        const annualContrib = 12 * monthlyContrib * Math.pow(1 + contribGrowthRate / 100, years)
-        pot = (pot + annualContrib) * (1 + growthRate / 100)
-      }
-    }
-    return data
-  }, [currentPot, currentAge, retireAge, growthRate, monthlyContrib, contribGrowthRate])
+  const chartData = useMemo(
+    () => projectPension({ currentPot, currentAge, retireAge, growthRate, monthlyContrib, contribGrowthRate }),
+    [currentPot, currentAge, retireAge, growthRate, monthlyContrib, contribGrowthRate]
+  )
 
   const last            = chartData[chartData.length - 1] ?? { value: currentPot, realValue: currentPot }
   const projectedPot    = last.value
@@ -315,6 +304,9 @@ export default function PensionTab({ wealth }) {
             <strong className="text-text-primary">Today's money</strong> deflates the projected pot by{' '}
             <strong className="text-text-primary">2% per year</strong> to express future purchasing power
             in present-day terms. Income figures use the inflation-adjusted pot.
+          </p>
+          <p>
+            Each year&apos;s contributions earn half a year of growth in that year, because they are paid in monthly.
           </p>
           <p className="text-text-muted/60">
             This is illustrative — consult a regulated financial adviser for personalised retirement planning.

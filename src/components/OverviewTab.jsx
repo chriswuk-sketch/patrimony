@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import dynamic from 'next/dynamic'
-import { summariseWealth } from '@/lib/netWorth'
+import { changeSincePrevious, summariseWealth } from '@/lib/netWorth'
 import {
   AreaChart,
   Area,
@@ -94,9 +94,7 @@ export default function OverviewTab({ wealth, history, onHistoryUpdate }) {
   const hasBreakdown = historyData.length > 0 && historyData.every(
     (d) => d.cash != null || d.pensions != null || d.investments != null || d.property != null
   )
-  const prev = historyData.length >= 2 ? historyData[historyData.length - 2].netWorth : netWorth
-  const change = netWorth - prev
-  const changePct = prev !== 0 ? (change / prev) * 100 : 0
+  const latestChange = changeSincePrevious(netWorth, historyData, new Date())
 
   const pieData = [
     { name: 'Cash', value: cash },
@@ -120,17 +118,22 @@ export default function OverviewTab({ wealth, history, onHistoryUpdate }) {
           Total Net Worth
         </p>
         <p className="font-playfair text-5xl font-bold text-gold mb-3">{fmt(netWorth)}</p>
-        <div
-          className={`inline-flex items-center gap-2 text-sm px-3 py-1 rounded-full ${
-            change >= 0
-              ? 'bg-green-500/10 text-green-400'
-              : 'bg-red-500/10 text-red-400'
-          }`}
-        >
-          <span>{change >= 0 ? '▲' : '▼'}</span>
-          <span>{fmt(Math.abs(change))}</span>
-          <span className="text-text-muted">({Math.abs(changePct).toFixed(1)}% MoM)</span>
-        </div>
+        {latestChange && (
+          <div
+            className={`inline-flex items-center gap-2 text-sm px-3 py-1 rounded-full ${
+              latestChange.change >= 0
+                ? 'bg-green-500/10 text-green-400'
+                : 'bg-red-500/10 text-red-400'
+            }`}
+          >
+            <span>{latestChange.change >= 0 ? '▲' : '▼'}</span>
+            <span>{fmt(Math.abs(latestChange.change))}</span>
+            <span className="text-text-muted">
+              {latestChange.pct != null && `(${Math.abs(latestChange.pct).toFixed(1)}%) `}
+              since {latestChange.since}
+            </span>
+          </div>
+        )}
       </div>
 
       {/* Summary cards */}

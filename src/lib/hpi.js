@@ -19,11 +19,23 @@ function writeCache(la, type, series) {
   } catch {}
 }
 
-// Returns { data: [{ month, index }], usedFallback } from the browser cache or /api/hpi.
-export async function loadHpi(localAuthority, propertyType) {
-  const cached = readCache(localAuthority, propertyType)
-  if (cached) return cached
+const inFlight = new Map()
 
+// Returns { data: [{ month, index }], usedFallback } from the browser cache or /api/hpi.
+// Simultaneous calls share one request: React runs effects twice in development, and the
+// Land Registry refuses the second request.
+export function loadHpi(localAuthority, propertyType) {
+  const cached = readCache(localAuthority, propertyType)
+  if (cached) return Promise.resolve(cached)
+
+  const key = cacheKey(localAuthority, propertyType)
+  if (!inFlight.has(key)) {
+    inFlight.set(key, fetchHpi(localAuthority, propertyType).finally(() => inFlight.delete(key)))
+  }
+  return inFlight.get(key)
+}
+
+async function fetchHpi(localAuthority, propertyType) {
   const params = new URLSearchParams({ la: localAuthority, type: propertyType ?? '' })
   const res = await fetch(`/api/hpi?${params}`)
   const json = await res.json()

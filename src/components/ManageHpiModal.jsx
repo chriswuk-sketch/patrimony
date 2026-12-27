@@ -44,7 +44,7 @@ export default function ManageHpiModal({ residence, onClose, onSaved }) {
       setError('Purchase price, date and local authority are required.')
       return
     }
-    if (!/^\d{4}-\d{2}$/.test(purchaseDate)) {
+    if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(purchaseDate)) {
       setError('Purchase date must be in YYYY-MM format, e.g. 2020-03')
       return
     }
@@ -67,7 +67,7 @@ export default function ManageHpiModal({ residence, onClose, onSaved }) {
             deposit:             deposit !== '' ? (Number(deposit) || null) : null,
             interestRate:        interestRate !== '' ? (Number(interestRate) || null) : null,
             mortgageTerm:        mortgageTerm !== '' ? (Number(mortgageTerm) || null) : null,
-            growthRateOverride:  growthRateOverride !== '' ? (Number(growthRateOverride) || null) : null,
+            growthRateOverride:  growthRateOverride !== '' ? Number(growthRateOverride) : null,
           },
         }),
       })
