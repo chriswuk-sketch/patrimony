@@ -3,6 +3,8 @@
 import { useState, useEffect, useCallback } from 'react'
 import dynamic from 'next/dynamic'
 import { summariseWealth } from '@/lib/netWorth'
+import BackupNotice from '@/components/BackupNotice'
+import { fmtBackupTime, useBackup } from '@/components/useBackup'
 
 const OverviewTab = dynamic(() => import('@/components/OverviewTab'), { ssr: false })
 const AccountsTab = dynamic(() => import('@/components/AccountsTab'), { ssr: false })
@@ -10,6 +12,7 @@ const PensionTab = dynamic(() => import('@/components/PensionTab'), { ssr: false
 const PropertyTab = dynamic(() => import('@/components/PropertyTab'), { ssr: false })
 const GuideTab = dynamic(() => import('@/components/GuideTab'), { ssr: false })
 const UpdateModal = dynamic(() => import('@/components/UpdateModal'), { ssr: false })
+const BackupModal = dynamic(() => import('@/components/BackupModal'), { ssr: false })
 
 const TABS = ['Overview', 'Accounts', 'Pension', 'Property', 'Guide']
 
@@ -23,6 +26,8 @@ export default function Home() {
   const [history, setHistory] = useState(null)
   const [loading, setLoading] = useState(true)
   const [showModal, setShowModal] = useState(false)
+  const [showBackups, setShowBackups] = useState(false)
+  const { backup, setBackup, refresh: refreshBackup } = useBackup()
 
   const fetchData = useCallback(async () => {
     try {
@@ -62,6 +67,7 @@ export default function Home() {
 
   const handleMonthlySaved = (updatedWealth) => {
     setActiveTab('Overview')
+    refreshBackup()
     return handleSaved(updatedWealth)
   }
 
@@ -74,6 +80,10 @@ export default function Home() {
     : '—'
 
   const netWorth = wealth ? summariseWealth(wealth).netWorth : 0
+
+  const backupModal = showBackups && backup && (
+    <BackupModal backup={backup} onChange={setBackup} onClose={() => setShowBackups(false)} />
+  )
 
   if (loading) {
     return (
@@ -97,9 +107,18 @@ export default function Home() {
           <p className="text-text-muted text-sm">
             If this is a new installation, copy the <code>.example.json</code> files in the <code>data</code>{' '}
             folder as described in the README, then reload. If you have used Patrimony before, restore
-            the file from a backup.
+            a backup.
           </p>
+          {backup && (
+            <button
+              onClick={() => setShowBackups(true)}
+              className="text-sm text-text-primary border border-white/20 hover:border-gold/60 rounded-lg px-4 py-2"
+            >
+              Restore a backup
+            </button>
+          )}
         </div>
+        {backupModal}
       </div>
     )
   }
@@ -162,6 +181,9 @@ export default function Home() {
 
       {/* Main content */}
       <main className="max-w-6xl mx-auto px-4 sm:px-6 py-6">
+        {backup && (
+          <BackupNotice backup={backup} onChange={setBackup} onOpen={() => setShowBackups(true)} />
+        )}
         {activeTab === 'Overview' && (
           <OverviewTab wealth={wealth} history={history} onHistoryUpdate={setHistory} />
         )}
@@ -181,13 +203,21 @@ export default function Home() {
       <footer className="border-t border-white/5 mt-12">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 py-4 flex items-center justify-between">
           <p className="text-text-muted text-xs">
-            <span className="font-playfair text-gold">Patrimony</span> — Private &amp; local. No data leaves your device.
+            <span className="font-playfair text-gold">Patrimony</span> — Private &amp; local.{' '}
+            {backup?.folder ? 'Copies go only to your backup folder.' : 'Your figures stay on this device.'}
           </p>
-          <p className="text-text-muted text-xs hidden sm:block">
-            Data stored in <code className="text-gold/70">/data/wealth.json</code>
-          </p>
+          {backup && (
+            <button
+              onClick={() => setShowBackups(true)}
+              className="text-text-muted hover:text-gold text-xs transition-colors"
+            >
+              {backup.lastSuccess ? `Last backup ${fmtBackupTime(backup.lastSuccess)}` : 'Backups'}
+            </button>
+          )}
         </div>
       </footer>
+
+      {backupModal}
 
       {/* Update Modal */}
       {showModal && (

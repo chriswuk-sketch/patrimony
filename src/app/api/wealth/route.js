@@ -4,6 +4,7 @@ import fs from 'fs'
 import path from 'path'
 import { readHistory, mergeHistory, writeHistory, localDate } from '@/lib/history'
 import { buildSnapshot } from '@/lib/snapshot'
+import { runBackup } from '@/lib/backup'
 
 const dataPath = path.join(process.cwd(), 'data', 'wealth.json')
 
@@ -138,6 +139,8 @@ export async function POST(request) {
 
     fs.writeFileSync(dataPath, JSON.stringify(updated, null, 2))
     if (history) writeHistory(history)
+    // The update is saved by now. A failed backup is recorded and shown, never thrown.
+    if (isMonthlyUpdate) await runBackup({ now })
     return NextResponse.json(updated)
   } catch (error) {
     return NextResponse.json({ error: 'Failed to update wealth data' }, { status: 500 })
