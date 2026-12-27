@@ -5,16 +5,18 @@ import dynamic from 'next/dynamic'
 import { summariseWealth } from '@/lib/netWorth'
 import BackupNotice from '@/components/BackupNotice'
 import { fmtBackupTime, useBackup } from '@/components/useBackup'
+import { usePriceBasis } from '@/components/usePriceBasis'
 
 const OverviewTab = dynamic(() => import('@/components/OverviewTab'), { ssr: false })
 const AccountsTab = dynamic(() => import('@/components/AccountsTab'), { ssr: false })
 const PensionTab = dynamic(() => import('@/components/PensionTab'), { ssr: false })
 const PropertyTab = dynamic(() => import('@/components/PropertyTab'), { ssr: false })
+const ProjectionTab = dynamic(() => import('@/components/ProjectionTab'), { ssr: false })
 const GuideTab = dynamic(() => import('@/components/GuideTab'), { ssr: false })
 const UpdateModal = dynamic(() => import('@/components/UpdateModal'), { ssr: false })
 const BackupModal = dynamic(() => import('@/components/BackupModal'), { ssr: false })
 
-const TABS = ['Overview', 'Accounts', 'Pension', 'Property', 'Guide']
+const TABS = ['Overview', 'Accounts', 'Pension', 'Property', 'Projection', 'Guide']
 
 function fmt(n) {
   return '£' + Math.round(n).toLocaleString('en-GB')
@@ -28,6 +30,8 @@ export default function Home() {
   const [showModal, setShowModal] = useState(false)
   const [showBackups, setShowBackups] = useState(false)
   const { backup, setBackup, refresh: refreshBackup } = useBackup()
+  // 'nominal' or 'real' for the whole app, and the price index that 'real' needs
+  const { priceBasis, setPriceBasis, inflation } = usePriceBasis()
 
   const fetchData = useCallback(async () => {
     try {
@@ -185,7 +189,15 @@ export default function Home() {
           <BackupNotice backup={backup} onChange={setBackup} onOpen={() => setShowBackups(true)} />
         )}
         {activeTab === 'Overview' && (
-          <OverviewTab wealth={wealth} history={history} onHistoryUpdate={setHistory} />
+          <OverviewTab
+            wealth={wealth}
+            history={history}
+            onHistoryUpdate={setHistory}
+            onWealthUpdate={setWealth}
+            priceBasis={priceBasis}
+            onPriceBasisChange={setPriceBasis}
+            inflation={inflation}
+          />
         )}
         {activeTab === 'Accounts' && (
           <AccountsTab wealth={wealth} onWealthUpdate={handleSaved} />
@@ -195,6 +207,14 @@ export default function Home() {
         )}
         {activeTab === 'Property' && (
           <PropertyTab wealth={wealth} onWealthUpdate={handleSaved} />
+        )}
+        {activeTab === 'Projection' && (
+          <ProjectionTab
+            wealth={wealth}
+            onWealthUpdate={setWealth}
+            priceBasis={priceBasis}
+            onPriceBasisChange={setPriceBasis}
+          />
         )}
         {activeTab === 'Guide' && <GuideTab />}
       </main>

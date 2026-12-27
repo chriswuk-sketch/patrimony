@@ -67,5 +67,9 @@
       "balance": 200000,
       "monthlyPayment": 1050
     }
+  },
+  "allowances": {
+    "2025-26": { "isa": 12000, "pensionNet": 2400, "pensionGross": 9000, "updatedOn": "2026-04-05" },
+    "2026-27": { "isa": 8000, "pensionNet": 1600, "pensionGross": 7200, "updatedOn": "2026-12-01" }
   }
 }

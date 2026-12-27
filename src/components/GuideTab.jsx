@@ -29,6 +29,10 @@ const FIRST_SETUP = [
     share of the equity then counts.
   </>,
   <>
+    Set your age and pension contributions on <Ui>Pension</Ui>. Then enter what you add to cash and your ISA each
+    month under <Ui>Assumptions</Ui> on <Ui>Projection</Ui>. Both start at £0.
+  </>,
+  <>
     Press <Ui>Set up backups</Ui> at the top of the page and confirm your Google Drive folder. This needs Google
     Drive for desktop on this computer.
   </>,
@@ -41,6 +45,10 @@ const MONTHLY_STEPS = [
   <>
     Type in your savings balances and the fund units you now hold. Units go up with every pension and ISA
     contribution, and they are how the app tells money you paid in from market movement.
+  </>,
+  <>
+    Under <Ui>Paid in this tax year</Ui>, update the totals paid into your ISAs and pension since 6 April. Your
+    provider usually shows them. This is optional and only feeds the allowance tracker.
   </>,
   <>
     Look over the values under <Ui>Worked out for you</Ui>. Lines marked <Ui>Check this</Ui> open by
@@ -57,10 +65,11 @@ const MONTHLY_STEPS = [
 ]
 
 const TABS = [
-  ['Overview', 'Your net worth, what changed since the last earlier month and why, and the trend. Accessible is cash and ISA; locked up is pensions and home equity. You can import older months from a CSV file here.'],
+  ['Overview', 'Your net worth, what changed since the last earlier month and why, your ISA and pension allowances, and the trend. Accessible is cash and ISA; locked up is pensions and home equity. Switch between Nominal and Inflation-adjusted here, and import older months from a CSV file.'],
   ['Accounts', 'Every account and holding, with live fund prices. Changes under Manage count towards net worth at once, but reach the chart only with the next monthly update.'],
   ['Pension', 'A projection of your pension pot to retirement. Your slider settings are saved.'],
   ['Property', 'The Land Registry estimate, a 12-month projection, your equity and your share of it. Choose whether the estimate or your own figure counts towards net worth.'],
+  ['Projection', 'Your whole net worth in future years, in a low, a central and a high scenario. Select a scenario to see where its figure comes from. Every rate and the money you add each month can be changed under Assumptions.'],
 ]
 
 const GOOD_TO_KNOW = [
@@ -76,8 +85,24 @@ const GOOD_TO_KNOW = [
     overpayments. Type in the balance from your lender each month instead.
   </>,
   <>
+    <Ui>ISA and pension allowances</Ui> run from 6 April to 5 April. Unused ISA allowance is lost. Unused pension
+    allowance can be carried forward for three years if you were in a pension scheme then, but not if you have
+    already taken money flexibly from a pension. Use <Ui>✎ Edit payments</Ui> on the Overview for earlier years or a lower
+    pension allowance. The tracker doesn&apos;t cover final salary or career average pensions.
+  </>,
+  <>
+    <Ui>Inflation-adjusted</Ui> restates earlier months in the prices of your latest update, using the ONS price
+    index CPIH, which includes homeowners&apos; housing costs. Today&apos;s net worth is the same in both views.
+    The ONS publishes about three weeks after each month ends, so the newest month is often an estimate and
+    can move slightly later.
+  </>,
+  <>
     <Ui>The property estimate</Ui> follows average prices in your local authority, 2 to 3 months behind. It
     knows nothing about your home&apos;s condition or lease.
+  </>,
+  <>
+    <Ui>The projection scenarios</Ui> are fixed rates that you choose, not forecasts or a confidence interval. They
+    stop at retirement, because withdrawals are not modelled.
   </>,
   <>
     <Ui>Backups</Ui> are at the bottom of every page, where you can also restore an earlier copy. Only a monthly

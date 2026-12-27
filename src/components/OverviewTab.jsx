@@ -6,10 +6,13 @@ import { previousEntry, summariseWealth, wealthMonth } from '@/lib/netWorth'
 import { buildSnapshot } from '@/lib/snapshot'
 import { entriesWithoutShare } from '@/lib/historyShare'
 import { fmtShare } from '@/lib/ownership'
-import { monthLabelToSortKey } from '@/lib/months'
+import { fmtMonth, monthLabelToSortKey, sortKeyToMonth } from '@/lib/months'
+import { entryInBasePrices } from '@/lib/inflation'
 import { keyToLabel, monthTicks } from '@/lib/timeAxis'
+import AllowanceCard from './AllowanceCard'
 import ChangeCard from './ChangeCard'
 import HistoryShareNotice from './HistoryShareNotice'
+import PriceSwitch from './PriceSwitch'
 import {
   AreaChart,
   Area,
@@ -87,7 +90,9 @@ const PieTooltip = ({ active, payload }) => {
   return null
 }
 
-export default function OverviewTab({ wealth, history, onHistoryUpdate }) {
+export default function OverviewTab({
+  wealth, history, onHistoryUpdate, onWealthUpdate, priceBasis, onPriceBasisChange, inflation,
+}) {
   const [showUpload, setShowUpload] = useState(false)
   if (!wealth || !history) return null
 
@@ -95,20 +100,27 @@ export default function OverviewTab({ wealth, history, onHistoryUpdate }) {
     summariseWealth(wealth)
 
   // Placed by date, so that missing months show as a gap in time
-  const historyData = (history.history || [])
+  const nominalData = (history.history || [])
     .map((d) => ({ ...d, time: monthLabelToSortKey(d.month) }))
     .filter((d) => d.time > 0)
+  // Earlier months in the prices of the latest update, so today's figures stay the same.
+  // Until the price index has loaded, or if it can't be, everything is shown as nominal.
+  const month = wealthMonth(wealth)
+  const real = priceBasis === 'real' && inflation.series != null
+  const inCurrentPrices = (d) => entryInBasePrices(d, sortKeyToMonth(d.time), month, inflation.series)
+  const historyData = real ? nominalData.map(inCurrentPrices).filter(Boolean) : nominalData
   // Stack by category only if every month has categories. Otherwise months imported
   // as a net worth total alone would disappear next to the monthly snapshots.
   const hasBreakdown = historyData.length > 0 && historyData.every(
     (d) => d.cash != null || d.pensions != null || d.investments != null || d.property != null
   )
-  const month = wealthMonth(wealth)
   const current = buildSnapshot(wealth, month)
-  const unsettled = entriesWithoutShare(historyData, wealth.property.primaryResidence)
-  const previous = unsettled.length === 0 ? previousEntry(historyData, month) : null
-  const change = previous ? netWorth - previous.netWorth : 0
-  const changePct = previous?.netWorth ? (change / Math.abs(previous.netWorth)) * 100 : null
+  const unsettled = entriesWithoutShare(nominalData, wealth.property.primaryResidence)
+  const previous = unsettled.length === 0 ? previousEntry(nominalData, month) : null
+  const previousReal = real && previous ? inCurrentPrices(previous) : null
+  const start = previousReal ?? previous
+  const change = start ? netWorth - start.netWorth : 0
+  const changePct = start?.netWorth ? (change / Math.abs(start.netWorth)) * 100 : null
 
   const times = historyData.map((d) => d.time)
   const timeAxis = {
@@ -159,10 +171,19 @@ export default function OverviewTab({ wealth, history, onHistoryUpdate }) {
             <span>{fmt(Math.abs(change))}</span>
             <span className="text-text-muted">
               {changePct != null && `(${Math.abs(changePct).toFixed(1)}%) `}
-              since {previous.month}
+              since {previous.month}{previousReal && ', after inflation'}
             </span>
           </div>
         )}
+        <div className="mt-5">
+          <PriceSwitch
+            value={priceBasis}
+            onChange={onPriceBasisChange}
+            inflation={inflation}
+            baseMonth={month}
+            firstMonth={nominalData.length ? sortKeyToMonth(nominalData[0].time) : month}
+          />
+        </div>
       </div>
 
       {unsettled.length > 0 && (
@@ -186,7 +207,9 @@ export default function OverviewTab({ wealth, history, onHistoryUpdate }) {
         ))}
       </div>
 
-      {previous && <ChangeCard previous={previous} current={current} />}
+      {previous && <ChangeCard previous={previous} previousReal={previousReal} current={current} />}
+
+      <AllowanceCard records={wealth.allowances} onSaved={onWealthUpdate} />
 
       {/* Charts row */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -195,6 +218,7 @@ export default function OverviewTab({ wealth, history, onHistoryUpdate }) {
           <div className="flex items-center justify-between mb-4">
             <p className="text-text-muted text-xs uppercase tracking-widest">
               Net Worth{historyData.length > 0 && ` since ${historyData[0].month}`}
+              {real && `, in ${fmtMonth(month)} prices`}
             </p>
             <button
               onClick={() => setShowUpload(true)}
@@ -309,7 +333,7 @@ export default function OverviewTab({ wealth, history, onHistoryUpdate }) {
 
       {showUpload && (
         <HistoryUploadModal
-          existingCount={historyData.length}
+          existingCount={nominalData.length}
           onClose={() => setShowUpload(false)}
           onSaved={(updated) => {
             onHistoryUpdate?.(updated)

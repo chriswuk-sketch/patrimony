@@ -8,11 +8,13 @@ A personal wealth dashboard built with Next.js. Track your net worth, investment
 
 ## Features
 
-- **Overview** — Net worth, what changed since the last earlier month and why (money paid in, market movement, home value, mortgage repaid), accessible versus locked-up wealth, and a stacked area chart. Each monthly update adds that month's snapshot (saving again in the same month replaces it), and you can import earlier history via CSV.
+- **Overview** — Net worth, what changed since the last earlier month and why (money paid in, market movement, home value, mortgage repaid), accessible versus locked-up wealth, and a stacked area chart. Switch between nominal and inflation-adjusted figures (ONS CPIH). Each monthly update adds that month's snapshot (saving again in the same month replaces it), and you can import earlier history via CSV.
+- **Tax-year allowances** — How much of your ISA and pension allowances you have used, what is left before 5 April, and unused pension allowance from earlier years. You enter the totals paid in; tax relief on payments from your bank account is added for you.
 - **Accounts** — Cash, ISA, and pension holdings with live prices pulled from Yahoo Finance.
 - **Monthly update** — Type in your savings and the fund units you hold. ISA and pension values (units × live price) and the mortgage balance (from the repayment schedule) are worked out for you to check, and the form shows net worth before and after. The property value is filled in from the Land Registry estimate if you have chosen to use it; otherwise your last figure stays. If a value can't be calculated, the last one is kept and the form says why.
 - **Pension** — Project your pension pot to retirement with contribution modelling, year-on-year growth assumptions, and real-value (inflation-adjusted) output. Your settings are saved.
 - **Property** — Estimate your property's current value using the UK Land Registry House Price Index, with a 12-month projection and full equity breakdown (capital repaid vs. price appreciation). Choose whether that estimate or your own figure counts towards net worth; once you use the estimate, each monthly update fills in the latest one for you to confirm. If you own the home with someone else, enter your part of the deposit and only your share of the equity counts.
+- **Projection** — Net worth in future years in a low, a central and a high scenario, combining cash, ISA, pension, home value and mortgage. Every rate and monthly contribution can be edited, and a table splits the result into today's value, money paid in and growth.
 - **Backups** — After each monthly update, a dated copy of your data goes to your Google Drive folder. You can restore any of them in the app.
 - **Guide** — A short user guide: first-time setup, the monthly routine, and what each tab does.
 
@@ -72,10 +74,12 @@ Backups need [Google Drive for desktop](https://www.google.com/drive/download/),
 - To restore, open **Backups** at the bottom of the page. The current files are first copied to `data/before-restore-<date>_<time>`. On a new computer, the app offers this when it finds no data.
 
 ## Data & Privacy
-All data is stored in the /data folder on your own machine. These files are excluded from git via .gitignore and will never be committed or pushed to GitHub. The app makes two external network requests:
+All data is stored in the /data folder on your own machine. These files are excluded from git via .gitignore and will never be committed or pushed to GitHub. The app makes three external network requests:
 
 Yahoo Finance — to fetch live prices for holdings you configure (optional)
 Land Registry HPI SPARQL endpoint — to fetch house price index data for your local authority (optional, Property tab only)
+
+Office for National Statistics — to fetch the CPIH price index, only when you switch to inflation-adjusted figures
 If you turn on backups, copies of your data also go to the folder you choose. No personal data is transmitted anywhere else.
 
 ## Notes
@@ -83,8 +87,11 @@ If you turn on backups, copies of your data also go to the folder you choose. No
 - HPI data typically lags the current date by 2–3 months.
 - Some smaller local authority districts may not have their own HPI data — try searching at county level instead
 - The mortgage calculation assumes a fixed rate, level payments from the month after purchase, and no overpayments. Correct the balance by hand if yours differs.
+- Inflation-adjusted figures use CPIH (ONS series L522, not seasonally adjusted) in the prices of the latest update's month. Months the ONS has not published yet are estimated by carrying the latest 12-month rate forward. The index is cached in `data/inflation.json` for a day, and an older copy is used if the ONS can't be reached.
 - Shared ownership: your share of the equity (value minus mortgage) is (your deposit + capital repaid) ÷ (both deposits + capital repaid). All capital repaid counts as yours. The rule is in `src/lib/ownership.js`.
+- Projection: the central rates start at 2% inflation, 3% interest on cash, 2% home price growth, and the Pension tab's growth rate for pension and ISA. The low and high ones are 1 point either side for cash, 2 for the home and 3 for investments. These are judgements, so edit them. The rules are in `src/lib/projection.js`.
 - Contributions are the change in units at the average of the two months' prices, so the split between money paid in and market movement is only as good as the units you enter.
 - Holdings priced in a currency other than pounds are not converted. An ISIN can resolve to a dollar listing (IE00BK5BQT80 gives VWRA.L), so enter the ticker of the pound listing (VWRP.L) instead.
+- ISA and pension limits are stored by tax year in `src/lib/allowances.js`. Add the new year each spring; until then the app uses the latest known limits and says so.
 - Live prices require a valid ticker symbol (e.g. VWRP.L) or ISIN resolvable via Yahoo Finance.
 
