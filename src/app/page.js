@@ -8,9 +8,10 @@ const OverviewTab = dynamic(() => import('@/components/OverviewTab'), { ssr: fal
 const AccountsTab = dynamic(() => import('@/components/AccountsTab'), { ssr: false })
 const PensionTab = dynamic(() => import('@/components/PensionTab'), { ssr: false })
 const PropertyTab = dynamic(() => import('@/components/PropertyTab'), { ssr: false })
+const GuideTab = dynamic(() => import('@/components/GuideTab'), { ssr: false })
 const UpdateModal = dynamic(() => import('@/components/UpdateModal'), { ssr: false })
 
-const TABS = ['Overview', 'Accounts', 'Pension', 'Property']
+const TABS = ['Overview', 'Accounts', 'Pension', 'Property', 'Guide']
 
 function fmt(n) {
   return '£' + Math.round(n).toLocaleString('en-GB')
@@ -172,6 +173,7 @@ export default function Home() {
         {activeTab === 'Property' && (
           <PropertyTab wealth={wealth} onWealthUpdate={handleSaved} />
         )}
+        {activeTab === 'Guide' && <GuideTab />}
       </main>
 
       {/* Footer */}

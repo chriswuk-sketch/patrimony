@@ -13,6 +13,7 @@ A personal wealth dashboard built with Next.js. Track your net worth, investment
 - **Monthly update** — Type in your savings and the fund units you hold. ISA and pension values (units × live price) and the mortgage balance (from the repayment schedule) are worked out for you to check, and the form shows net worth before and after. The property value is filled in from the Land Registry estimate if you have chosen to use it; otherwise your last figure stays. If a value can't be calculated, the last one is kept and the form says why.
 - **Pension** — Project your pension pot to retirement with contribution modelling, year-on-year growth assumptions, and real-value (inflation-adjusted) output. Your settings are saved.
 - **Property** — Estimate your property's current value using the UK Land Registry House Price Index, with a 12-month projection and full equity breakdown (capital repaid vs. price appreciation). Choose whether that estimate or your own figure counts towards net worth; once you use the estimate, each monthly update fills in the latest one for you to confirm. If you own the home with someone else, enter your part of the deposit and only your share of the equity counts.
+- **Guide** — A short user guide: first-time setup, the monthly routine, and what each tab does.
 
 ## Stack
 
@@ -54,7 +55,7 @@ Run this once in the project folder:
 
     npm run shortcut
 
-It puts a **Patrimony** icon on your desktop. Double-click it to start the app and open it in its own window (Edge, or Chrome if Edge is missing). Closing that window stops the app. A minimised console window sits in the taskbar while it runs.
+It puts a **Patrimony** icon on your desktop. Double-click it to start the app and open it in its own window (Edge, or Chrome if Edge is missing). The app stops a few seconds after you close that window. A minimised console window sits in the taskbar while it runs.
 
 - Code updates appear the next time you open it, and new packages are installed automatically.
 - If you move the project folder, run `npm run shortcut` again.

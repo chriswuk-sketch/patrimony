@@ -15,7 +15,7 @@ const dmSans = DM_Sans({
 
 export const metadata = {
   title: 'Patrimony — Personal Wealth Dashboard',
-  description: 'Track your net worth, investments, pension and budget in one place.',
+  description: 'Track your net worth, investments, pension and property in one place.',
 }
 
 export default function RootLayout({ children }) {
