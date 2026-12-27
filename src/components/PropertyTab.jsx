@@ -8,7 +8,8 @@ import {
   ResponsiveContainer, ReferenceLine, CartesianGrid,
 } from 'recharts'
 
-import { addMonths, fmtMonth, todayMonth } from '@/lib/months'
+import { addMonths, fmtMonth, monthLabelToSortKey, todayMonth } from '@/lib/months'
+import { monthTicks } from '@/lib/timeAxis'
 import { buildChartData, estimatePropertyValue } from '@/lib/propertyEstimate'
 import { loadHpi } from '@/lib/hpi'
 import PropertyValueCard from './PropertyValueCard'
@@ -22,6 +23,18 @@ const ManageHpiModal = dynamic(() => import('./ManageHpiModal'), { ssr: false })
 
 const fmt    = (n) => '£' + Math.round(Math.abs(n)).toLocaleString('en-GB')
 const fmtPct = (n) => (n >= 0 ? '+' : '') + n.toFixed(1) + '%'
+
+// Room for the text above the reference lines and for the half of the last date that
+// sticks out past the plot
+const CHART_MARGIN = { top: 18, right: 30, left: 0, bottom: 5 }
+
+// Evenly spaced dates for the axis, by month for a short period and by year for a long one
+function labelTicks(data) {
+  if (!data.length) return []
+  const keys = data.map(d => monthLabelToSortKey(d.label))
+  const wanted = new Set(monthTicks(keys[0], keys[keys.length - 1]))
+  return data.filter((d, i) => wanted.has(keys[i])).map(d => d.label)
+}
 
 // ── Chart data builders ───────────────────────────────────────────────────────
 
@@ -222,9 +235,9 @@ export default function PropertyTab({ wealth, onWealthUpdate }) {
   // ── Chart axis helpers ────────────────────────────────────────────────────
   const { chartData, stats } = result ?? { chartData: [], stats: null }
 
-  const yearTicks       = chartData.filter(d => d.month?.endsWith('-01')).map(d => d.label)
+  const axisTicks       = labelTicks(chartData)
   const todayLabel      = chartData.find(d => d.month === today)?.label
-  const equityYearTicks = (equityResult?.equityData ?? []).filter(d => d.month?.endsWith('-01')).map(d => d.label)
+  const equityTicks = labelTicks(equityResult?.equityData ?? [])
 
   const yDomain = useMemo(() => {
     if (!chartData.length) return ['auto', 'auto']
@@ -450,7 +463,7 @@ export default function PropertyTab({ wealth, onWealthUpdate }) {
                 </div>
 
                 <ResponsiveContainer width="100%" height={300}>
-                  <ComposedChart data={chartData} margin={{ top: 5, right: 10, left: 0, bottom: 5 }}>
+                  <ComposedChart data={chartData} margin={CHART_MARGIN}>
                     <defs>
                       <linearGradient id="histPropGrad" x1="0" y1="0" x2="0" y2="1">
                         <stop offset="5%"  stopColor="#c9a84c" stopOpacity={0.35} />
@@ -462,7 +475,7 @@ export default function PropertyTab({ wealth, onWealthUpdate }) {
                       dataKey="label"
                       tick={{ fill: '#8a8070', fontSize: 10 }}
                       axisLine={false} tickLine={false}
-                      ticks={yearTicks} interval={0}
+                      ticks={axisTicks} interval={0}
                     />
                     <YAxis
                       tick={{ fill: '#8a8070', fontSize: 10 }}
@@ -477,7 +490,7 @@ export default function PropertyTab({ wealth, onWealthUpdate }) {
                     <Line type="monotone" dataKey="projection"  stroke="#c9a84c" strokeWidth={1.5} strokeDasharray="5 3" dot={false} activeDot={{ r: 4, fill: '#c9a84c' }} connectNulls={false} />
                     <ReferenceLine
                       y={stats.purchasePrice} stroke="#4c8ec9" strokeDasharray="4 4" strokeOpacity={0.5}
-                      label={{ value: 'Purchase price', fill: '#4c8ec9', fontSize: 10, position: 'right', opacity: 0.7 }}
+                      label={{ value: 'Purchase price', fill: '#4c8ec9', fontSize: 10, position: 'insideBottomRight', opacity: 0.7 }}
                     />
                     {todayLabel && (
                       <ReferenceLine
@@ -550,13 +563,13 @@ export default function PropertyTab({ wealth, onWealthUpdate }) {
                     </div>
 
                     <ResponsiveContainer width="100%" height={250}>
-                      <ComposedChart data={equityResult.equityData} margin={{ top: 5, right: 10, left: 0, bottom: 5 }}>
+                      <ComposedChart data={equityResult.equityData} margin={CHART_MARGIN}>
                         <CartesianGrid stroke="#ffffff07" vertical={false} />
                         <XAxis
                           dataKey="label"
                           tick={{ fill: '#8a8070', fontSize: 10 }}
                           axisLine={false} tickLine={false}
-                          ticks={equityYearTicks} interval={0}
+                          ticks={equityTicks} interval={0}
                         />
                         <YAxis
                           tick={{ fill: '#8a8070', fontSize: 10 }}
