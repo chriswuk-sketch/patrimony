@@ -4,6 +4,12 @@ import path from 'path'
 
 const dataPath = path.join(process.cwd(), 'data', 'wealth.json')
 
+// A blank or non-numeric value must never reach the data file: the totals are
+// summed with +, so a stored '' turns them into string concatenation.
+function numberOr(value, fallback) {
+  return Number.isFinite(value) ? value : fallback
+}
+
 export async function GET() {
   try {
     const raw = fs.readFileSync(dataPath, 'utf8')
@@ -28,7 +34,7 @@ export async function POST(request) {
       updatedCash = {
         accounts: existing.cash.accounts.map((a) => ({
           ...a,
-          value: body.cashValues[a.id] ?? a.value,
+          value: numberOr(body.cashValues[a.id], a.value),
         })),
       }
     } else {
@@ -43,7 +49,7 @@ export async function POST(request) {
       updatedIsa = {
         holdings: existing.isa.holdings.map((h) => ({
           ...h,
-          value: body.isaValues[h.id] ?? h.value,
+          value: numberOr(body.isaValues[h.id], h.value),
         })),
       }
     } else {
@@ -58,7 +64,7 @@ export async function POST(request) {
       updatedPension = {
         holdings: existing.pension.holdings.map((h) => ({
           ...h,
-          value: body.pensionValues[h.id] ?? h.value,
+          value: numberOr(body.pensionValues[h.id], h.value),
         })),
       }
     } else {
@@ -73,8 +79,8 @@ export async function POST(request) {
       updatedProperty = {
         primaryResidence: {
           ...existing.property.primaryResidence,
-          estimatedValue: body.propertyValue ?? existing.property.primaryResidence.estimatedValue,
-          mortgageBalance: body.mortgageBalance ?? existing.property.primaryResidence.mortgageBalance,
+          estimatedValue: numberOr(body.propertyValue, existing.property.primaryResidence.estimatedValue),
+          mortgageBalance: numberOr(body.mortgageBalance, existing.property.primaryResidence.mortgageBalance),
         },
       }
     }
@@ -87,7 +93,7 @@ export async function POST(request) {
       updatedLiabilities = {
         mortgage: {
           ...existing.liabilities.mortgage,
-          balance: body.mortgageBalance ?? existing.liabilities.mortgage.balance,
+          balance: numberOr(body.mortgageBalance, existing.liabilities.mortgage.balance),
         },
       }
     }
