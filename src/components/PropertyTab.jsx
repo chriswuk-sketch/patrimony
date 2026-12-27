@@ -12,6 +12,7 @@ import { addMonths, fmtMonth, todayMonth } from '@/lib/months'
 import { buildChartData, estimatePropertyValue } from '@/lib/propertyEstimate'
 import { loadHpi } from '@/lib/hpi'
 import PropertyValueCard from './PropertyValueCard'
+import { balanceAfter, mortgageSchedule } from '@/lib/mortgage'
 
 const ManageHpiModal = dynamic(() => import('./ManageHpiModal'), { ssr: false })
 
@@ -27,12 +28,6 @@ function buildEquityData(hpiData, purchasePrice, purchaseDate, deposit, interest
   const loanAmount = purchasePrice - deposit
   if (loanAmount <= 0) return null
 
-  const monthlyRate = interestRate / 100 / 12
-  const n = mortgageTerm * 12
-  const monthlyPayment = monthlyRate === 0
-    ? loanAmount / n
-    : loanAmount * monthlyRate * Math.pow(1 + monthlyRate, n) / (Math.pow(1 + monthlyRate, n) - 1)
-
   const purchaseEntry = hpiData.find(d => d.month >= purchaseDate) ?? hpiData[0]
   const hpiBase = purchaseEntry.index
   const fromPurchase = hpiData.filter(d => d.month >= purchaseDate)
@@ -44,14 +39,7 @@ function buildEquityData(hpiData, purchasePrice, purchaseDate, deposit, interest
     : null
 
   const equityData = fromPurchase.map((d, i) => {
-    let balance
-    if (monthlyRate === 0) {
-      balance = Math.max(0, loanAmount - monthlyPayment * i)
-    } else {
-      balance = loanAmount * Math.pow(1 + monthlyRate, i)
-        - monthlyPayment * (Math.pow(1 + monthlyRate, i) - 1) / monthlyRate
-      balance = Math.max(0, balance)
-    }
+    const balance = balanceAfter(loanAmount, interestRate, mortgageTerm, i)
     const capitalRepaid  = Math.round(loanAmount - balance)
     let estimatedValue
     if (useOverride) {
@@ -82,40 +70,6 @@ function buildEquityData(hpiData, purchasePrice, purchaseDate, deposit, interest
       priceChange:   latest.priceChange,
       totalEquity:   deposit + latest.capitalRepaid + latest.priceChange,
     },
-  }
-}
-
-// Standalone mortgage maths — no HPI data required
-function buildMortgageSummary(purchasePrice, purchaseDate, deposit, interestRate, mortgageTerm) {
-  if (!deposit || !interestRate || !mortgageTerm) return null
-  const loanAmount = purchasePrice - deposit
-  if (loanAmount <= 0) return null
-
-  const monthlyRate    = interestRate / 100 / 12
-  const n              = mortgageTerm * 12
-  const monthlyPayment = monthlyRate === 0
-    ? loanAmount / n
-    : loanAmount * monthlyRate * Math.pow(1 + monthlyRate, n) / (Math.pow(1 + monthlyRate, n) - 1)
-
-  // Months elapsed since purchase
-  const today = todayMonth()
-  const [py, pm] = purchaseDate.split('-').map(Number)
-  const [ty, tm] = today.split('-').map(Number)
-  const monthsElapsed = Math.max(0, (ty - py) * 12 + (tm - pm))
-
-  const getBalance = (m) => {
-    if (monthlyRate === 0) return Math.max(0, loanAmount - monthlyPayment * m)
-    const b = loanAmount * Math.pow(1 + monthlyRate, m)
-      - monthlyPayment * (Math.pow(1 + monthlyRate, m) - 1) / monthlyRate
-    return Math.max(0, b)
-  }
-
-  const outstanding = getBalance(monthsElapsed)
-  return {
-    monthlyPayment:    Math.round(monthlyPayment),
-    capitalRepaid:     Math.round(loanAmount - outstanding),
-    outstandingBalance: Math.round(outstanding),
-    loanAmount:        Math.round(loanAmount),
   }
 }
 
@@ -234,13 +188,11 @@ export default function PropertyTab({ wealth, onWealthUpdate }) {
   )
 
   const mortgageSummary = useMemo(
-    () => isMortgageConfigured
-      ? buildMortgageSummary(
-          Number(purchasePrice), purchaseDate,
-          Number(deposit), Number(interestRate), Number(mortgageTerm)
-        )
-      : null,
-    [purchasePrice, purchaseDate, deposit, interestRate, mortgageTerm, isMortgageConfigured]
+    () => mortgageSchedule(
+      { purchasePrice, purchaseDate, deposit, interestRate, mortgageTerm },
+      todayMonth()
+    ),
+    [purchasePrice, purchaseDate, deposit, interestRate, mortgageTerm]
   )
 
   const equityResult = useMemo(

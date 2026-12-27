@@ -10,6 +10,7 @@ A personal wealth dashboard built with Next.js. Track your net worth, investment
 
 - **Overview** — Net worth summary with a stacked area chart broken down by cash, investments, pensions, and property. Import your history via CSV.
 - **Accounts** — Cash, ISA, and pension holdings with live prices pulled from Yahoo Finance.
+- **Monthly update** — Proposes ISA and pension values (units × live price) and the mortgage balance (from the repayment schedule) for you to check before saving. The property value is filled in from the Land Registry estimate if you have chosen to use it; otherwise you type it in, like your savings. If a value can't be calculated, the last one is kept and the form says why.
 - **Pension** — Project your pension pot to retirement with contribution modelling, year-on-year growth assumptions, and real-value (inflation-adjusted) output.
 - **Budget** — Three-pot planning tool (Core Expenses / Savings / Free Expenditure) with itemised expense tracking.
 - **Property** — Estimate your property's current value using the UK Land Registry House Price Index, with a 12-month projection and full equity breakdown (capital repaid vs. price appreciation). Choose whether that estimate or your own figure counts towards net worth; once you use the estimate, each monthly update fills in the latest one for you to confirm.
@@ -49,10 +50,6 @@ A personal wealth dashboard built with Next.js. Track your net worth, investment
   npm run dev
   Open http://localhost:3000 in your browser.
 
-## Tests
-
-  npm test
-
 ## Data & Privacy
 All data is stored in the /data folder on your own machine. These files are excluded from git via .gitignore and will never be committed or pushed to GitHub. The app makes two external network requests:
 
@@ -64,5 +61,7 @@ No personal data is transmitted anywhere else.
 - The Land Registry HPI endpoint can take up to 30 seconds to respond. Results are cached in localStorage for 24 hours.
 - HPI data typically lags the current date by 2–3 months.
 - Some smaller local authority districts may not have their own HPI data — try searching at county level instead
+- The mortgage calculation assumes a fixed rate, level payments from the month after purchase, and no overpayments. Correct the balance by hand if yours differs.
+- Holdings priced in a currency other than pounds are not converted.
 - Live prices require a valid ticker symbol (e.g. VWRP.L) or ISIN resolvable via Yahoo Finance.
 

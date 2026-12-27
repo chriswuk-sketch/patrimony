@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import dynamic from 'next/dynamic'
+import { formatPrice } from '@/lib/prices'
 
 const ManageCashModal     = dynamic(() => import('./ManageCashModal'),     { ssr: false })
 const ManageHoldingsModal = dynamic(() => import('./ManageHoldingsModal'), { ssr: false })
@@ -58,7 +59,7 @@ function LivePricePanel({ symbol, priceData, loading }) {
       ) : priceData && !priceData.fallback ? (
         <div className="flex items-baseline gap-2 flex-wrap">
           <p className="text-gold font-playfair font-semibold">
-            £{priceData.price?.toFixed(2)}
+            {formatPrice(priceData.price, priceData.currency)}
           </p>
           <p className="text-text-muted text-xs">
             {priceData.shortName} ·{' '}

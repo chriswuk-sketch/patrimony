@@ -1,7 +1,9 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import PropertyValueField from './PropertyValueField'
+import ProposalNote from './ProposalNote'
+import { useMonthlyProposals } from './useMonthlyProposals'
 
 function Section({ title, children }) {
   return (
@@ -14,7 +16,7 @@ function Section({ title, children }) {
   )
 }
 
-function Field({ label, name, value, onChange, prefix = '£' }) {
+function Field({ label, name, value, onChange, prefix = '£', children }) {
   return (
     <div>
       <label className="label">{label}</label>
@@ -31,9 +33,38 @@ function Field({ label, name, value, onChange, prefix = '£' }) {
           onChange={onChange}
           className={`input-field ${prefix ? 'pl-7' : ''}`}
           min="0"
-          step="100"
+          step="any"
+          required
         />
       </div>
+      {children}
+    </div>
+  )
+}
+
+// Must stay outside UpdateModal: a component defined during render is remounted
+// on every keystroke, which drops the input's focus.
+function HoldingValueField({ holding, valueMap, onChange, proposal }) {
+  return (
+    <div>
+      <label className="label">
+        {holding.institution}
+        {holding.name ? ` — ${holding.name}` : ''}
+        {holding.symbol ? ` (${holding.symbol})` : ''}
+      </label>
+      <div className="relative">
+        <span className="absolute left-3 top-1/2 -translate-y-1/2 text-text-muted text-sm">£</span>
+        <input
+          type="number"
+          value={valueMap[holding.id] ?? ''}
+          onChange={(e) => onChange(holding.id, e.target.value)}
+          className="input-field pl-7"
+          min="0"
+          step="any"
+          required
+        />
+      </div>
+      <ProposalNote proposal={proposal} />
     </div>
   )
 }
@@ -74,12 +105,35 @@ export default function UpdateModal({ onClose, onSaved, wealth }) {
     setForm((prev) => ({ ...prev, propertyValue: value, propertyValueMonth: estimateMonth }))
   }
 
+  const proposals = useMonthlyProposals(wealth)
+  const edited = useRef(new Set())
+
+  // Fill in the calculated values, except in fields the person has already changed
+  useEffect(() => {
+    if (!proposals) return
+    const untouched = (group) =>
+      Object.fromEntries(
+        Object.entries(proposals[group])
+          .filter(([id]) => !edited.current.has(`${group}:${id}`))
+          .map(([id, proposal]) => [id, proposal.value])
+      )
+    const isa = untouched('isa')
+    const pension = untouched('pension')
+    setIsaValues((prev) => ({ ...prev, ...isa }))
+    setPensionValues((prev) => ({ ...prev, ...pension }))
+    if (!edited.current.has('mortgageBalance')) {
+      setForm((prev) => ({ ...prev, mortgageBalance: proposals.mortgage.value }))
+    }
+  }, [proposals])
+
   const handleChange = (e) => {
     const { name, value } = e.target
+    edited.current.add(name)
     setForm((prev) => ({ ...prev, [name]: value === '' ? '' : Number(value) }))
   }
 
-  const makeValueHandler = (setter) => (id, value) => {
+  const makeValueHandler = (setter, group) => (id, value) => {
+    edited.current.add(`${group}:${id}`)
     setter((prev) => ({ ...prev, [id]: value === '' ? '' : Number(value) }))
   }
 
@@ -108,29 +162,6 @@ export default function UpdateModal({ onClose, onSaved, wealth }) {
   const isaHoldings = wealth?.isa?.holdings ?? []
   const pensionHoldings = wealth?.pension?.holdings ?? []
 
-  function HoldingValueField({ holding, valueMap, onChange }) {
-    return (
-      <div>
-        <label className="label">
-          {holding.institution}
-          {holding.name ? ` — ${holding.name}` : ''}
-          {holding.symbol ? ` (${holding.symbol})` : ''}
-        </label>
-        <div className="relative">
-          <span className="absolute left-3 top-1/2 -translate-y-1/2 text-text-muted text-sm">£</span>
-          <input
-            type="number"
-            value={valueMap[holding.id] ?? ''}
-            onChange={(e) => onChange(holding.id, e.target.value)}
-            className="input-field pl-7"
-            min="0"
-            step="100"
-          />
-        </div>
-      </div>
-    )
-  }
-
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center p-4 modal-backdrop"
@@ -141,7 +172,7 @@ export default function UpdateModal({ onClose, onSaved, wealth }) {
         <div className="flex items-center justify-between p-5 border-b border-white/5">
           <div>
             <h2 className="font-playfair text-xl text-text-primary">Monthly Update</h2>
-            <p className="text-text-muted text-xs mt-0.5">Enter current balances for each account</p>
+            <p className="text-text-muted text-xs mt-0.5">Check the calculated values and type in your savings. Nothing changes until you save.</p>
           </div>
           <button
             onClick={onClose}
@@ -172,10 +203,11 @@ export default function UpdateModal({ onClose, onSaved, wealth }) {
                     <input
                       type="number"
                       value={cashValues[account.id] ?? ''}
-                      onChange={(e) => makeValueHandler(setCashValues)(account.id, e.target.value)}
+                      onChange={(e) => makeValueHandler(setCashValues, 'cash')(account.id, e.target.value)}
                       className="input-field pl-7"
                       min="0"
-                      step="100"
+                      step="any"
+                      required
                     />
                   </div>
                 </div>
@@ -195,7 +227,8 @@ export default function UpdateModal({ onClose, onSaved, wealth }) {
                   key={h.id}
                   holding={h}
                   valueMap={isaValues}
-                  onChange={makeValueHandler(setIsaValues)}
+                  onChange={makeValueHandler(setIsaValues, 'isa')}
+                  proposal={proposals?.isa[h.id]}
                 />
               ))
             )}
@@ -214,7 +247,9 @@ export default function UpdateModal({ onClose, onSaved, wealth }) {
               name="mortgageBalance"
               value={form.mortgageBalance}
               onChange={handleChange}
-            />
+            >
+              <ProposalNote proposal={proposals?.mortgage} />
+            </Field>
           </Section>
 
           {/* Pension */}
@@ -229,7 +264,8 @@ export default function UpdateModal({ onClose, onSaved, wealth }) {
                   key={h.id}
                   holding={h}
                   valueMap={pensionValues}
-                  onChange={makeValueHandler(setPensionValues)}
+                  onChange={makeValueHandler(setPensionValues, 'pension')}
+                  proposal={proposals?.pension[h.id]}
                 />
               ))
             )}
@@ -247,10 +283,10 @@ export default function UpdateModal({ onClose, onSaved, wealth }) {
             </button>
             <button
               type="submit"
-              disabled={saving}
+              disabled={saving || !proposals}
               className="flex-1 py-2.5 rounded-lg bg-gold text-bg-dark text-sm font-semibold hover:bg-gold-light transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              {saving ? 'Saving…' : 'Save Update'}
+              {saving ? 'Saving…' : proposals ? 'Save Update' : 'Calculating…'}
             </button>
           </div>
         </form>

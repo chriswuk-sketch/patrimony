@@ -60,6 +60,7 @@ export default function PropertyValueField({ residence, value, estimateMonth, on
           className="input-field pl-7"
           min="0"
           step="any"
+          required
         />
       </div>
       <div className="text-text-muted text-xs mt-1.5" aria-live="polite">
