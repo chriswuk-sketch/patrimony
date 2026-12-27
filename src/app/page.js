@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback } from 'react'
 import dynamic from 'next/dynamic'
 import { summariseWealth } from '@/lib/netWorth'
+import { usePriceBasis } from '@/components/usePriceBasis'
 
 const OverviewTab = dynamic(() => import('@/components/OverviewTab'), { ssr: false })
 const AccountsTab = dynamic(() => import('@/components/AccountsTab'), { ssr: false })
@@ -24,6 +25,8 @@ export default function Home() {
   const [history, setHistory] = useState(null)
   const [loading, setLoading] = useState(true)
   const [showModal, setShowModal] = useState(false)
+  // 'nominal' or 'real' for the whole app, and the price index that 'real' needs
+  const { priceBasis, setPriceBasis, inflation } = usePriceBasis()
 
   const fetchData = useCallback(async () => {
     try {
@@ -164,7 +167,14 @@ export default function Home() {
       {/* Main content */}
       <main className="max-w-6xl mx-auto px-4 sm:px-6 py-6">
         {activeTab === 'Overview' && (
-          <OverviewTab wealth={wealth} history={history} onHistoryUpdate={setHistory} />
+          <OverviewTab
+            wealth={wealth}
+            history={history}
+            onHistoryUpdate={setHistory}
+            priceBasis={priceBasis}
+            onPriceBasisChange={setPriceBasis}
+            inflation={inflation}
+          />
         )}
         {activeTab === 'Accounts' && (
           <AccountsTab wealth={wealth} onWealthUpdate={handleSaved} />
