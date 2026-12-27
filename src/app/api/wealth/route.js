@@ -2,7 +2,8 @@ import { NextResponse } from 'next/server'
 import { withPropertyValue } from '@/lib/propertyEstimate'
 import fs from 'fs'
 import path from 'path'
-import { readHistory, mergeHistory, writeHistory, buildSnapshot, localDate } from '@/lib/history'
+import { readHistory, mergeHistory, writeHistory, localDate } from '@/lib/history'
+import { buildSnapshot } from '@/lib/snapshot'
 
 const dataPath = path.join(process.cwd(), 'data', 'wealth.json')
 
@@ -29,6 +30,15 @@ export async function POST(request) {
     const raw = fs.readFileSync(dataPath, 'utf8')
     const existing = JSON.parse(raw)
 
+    // The Pension tab's sliders are not a wealth update, so the date stays as it is
+    if (body.pensionProjection) {
+      const updated = { ...existing, pension: { ...existing.pension, projection: body.pensionProjection } }
+      fs.writeFileSync(dataPath, JSON.stringify(updated, null, 2))
+      return NextResponse.json(updated)
+    }
+
+    const unitsFor = (h) => numberOr(body.unitValues?.[h.id], h.units)
+
     // Cash: full replace (manage modal) takes priority over per-id value updates (monthly modal)
     let updatedCash
     if (body.cashAccounts) {
@@ -52,6 +62,7 @@ export async function POST(request) {
       updatedIsa = {
         holdings: existing.isa.holdings.map((h) => ({
           ...h,
+          units: unitsFor(h),
           value: numberOr(body.isaValues[h.id], h.value),
         })),
       }
@@ -62,11 +73,13 @@ export async function POST(request) {
     // Pension: full replace (manage modal) takes priority over per-id value updates (monthly modal)
     let updatedPension
     if (body.pensionHoldings) {
-      updatedPension = { holdings: body.pensionHoldings }
+      updatedPension = { ...existing.pension, holdings: body.pensionHoldings }
     } else if (body.pensionValues) {
       updatedPension = {
+        ...existing.pension,
         holdings: existing.pension.holdings.map((h) => ({
           ...h,
+          units: unitsFor(h),
           value: numberOr(body.pensionValues[h.id], h.value),
         })),
       }
@@ -118,8 +131,9 @@ export async function POST(request) {
     // replacements and don't add to the history. Read the history before writing
     // anything, so that an unreadable file fails the save instead of half-saving.
     const isMonthlyUpdate = Boolean(body.cashValues || body.isaValues || body.pensionValues)
+    const today = localDate(now)
     const history = isMonthlyUpdate
-      ? mergeHistory(readHistory(), [buildSnapshot(updated, now)])
+      ? mergeHistory(readHistory(), [{ ...buildSnapshot(updated, today.slice(0, 7)), recordedOn: today }])
       : null
 
     fs.writeFileSync(dataPath, JSON.stringify(updated, null, 2))

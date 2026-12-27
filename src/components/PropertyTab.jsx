@@ -12,6 +12,8 @@ import { addMonths, fmtMonth, todayMonth } from '@/lib/months'
 import { buildChartData, estimatePropertyValue } from '@/lib/propertyEstimate'
 import { loadHpi } from '@/lib/hpi'
 import PropertyValueCard from './PropertyValueCard'
+import OwnershipCard from './OwnershipCard'
+import { hasOwnership } from '@/lib/ownership'
 import { balanceAfter, monthsBetween, mortgageSchedule } from '@/lib/mortgage'
 
 const ManageHpiModal = dynamic(() => import('./ManageHpiModal'), { ssr: false })
@@ -289,6 +291,8 @@ export default function PropertyTab({ wealth, onWealthUpdate }) {
             onSaved={onWealthUpdate}
           />
 
+          <OwnershipCard wealth={wealth} onEdit={() => setShowSettings(true)} />
+
           {/* Loading */}
           {loading && (
             <div className="card py-16 text-center">
@@ -338,7 +342,9 @@ export default function PropertyTab({ wealth, onWealthUpdate }) {
           {/* Mortgage summary — shown when mortgage configured but no HPI data yet */}
           {!loading && !stats && mortgageSummary && (
             <div className="space-y-4">
-              <p className="text-text-muted text-xs uppercase tracking-widest">Mortgage</p>
+              <p className="text-text-muted text-xs uppercase tracking-widest">
+                Mortgage{hasOwnership(residence) && ' — whole home'}
+              </p>
               <div className="grid grid-cols-3 gap-4">
                 <div className="card text-center">
                   <p className="text-text-muted text-xs uppercase tracking-widest mb-1">Monthly Payment</p>
@@ -492,7 +498,9 @@ export default function PropertyTab({ wealth, onWealthUpdate }) {
               {/* ── Equity Breakdown ─────────────────────────────────────── */}
               {equityResult ? (
                 <>
-                  <p className="text-text-muted text-xs uppercase tracking-widest pt-2">Equity Breakdown</p>
+                  <p className="text-text-muted text-xs uppercase tracking-widest pt-2">
+                    Equity Breakdown{hasOwnership(residence) && ' — whole home'}
+                  </p>
 
                   {/* Equity stat cards */}
                   <div className="grid grid-cols-3 gap-4">

@@ -5,7 +5,7 @@ import { fmtMonth } from '@/lib/months'
 
 const fmt = (n) => '£' + Math.round(n).toLocaleString('en-GB')
 
-// Shows the property value that counts towards net worth, and lets the person
+// Shows the home value used in net worth, before the ownership share is applied, and lets the person
 // switch it to the Land Registry estimate or to their own figure.
 export default function PropertyValueCard({ residence, estimate, onSaved }) {
   const [editing, setEditing] = useState(false)
@@ -45,7 +45,7 @@ export default function PropertyValueCard({ residence, estimate, onSaved }) {
   return (
     <div className="card flex flex-wrap items-center justify-between gap-4">
       <div>
-        <p className="text-text-muted text-xs uppercase tracking-widest mb-1">Value in net worth</p>
+        <p className="text-text-muted text-xs uppercase tracking-widest mb-1">Home value</p>
         <p className="font-playfair text-2xl font-bold text-text-primary">{fmt(current)}</p>
         <p className="text-text-muted text-xs mt-1">
           {usingEstimate

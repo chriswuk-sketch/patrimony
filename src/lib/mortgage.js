@@ -46,3 +46,9 @@ export function mortgageSchedule(residence, asOfMonth) {
     capitalRepaid: loanAmount - outstandingBalance,
   }
 }
+
+// The one monthly payment shown in the app: from the schedule when it is set up, else as typed.
+export function currentPayment(wealth, asOfMonth) {
+  const schedule = mortgageSchedule(wealth.property.primaryResidence, asOfMonth)
+  return schedule ? schedule.monthlyPayment : Number(wealth.liabilities.mortgage.monthlyPayment) || 0
+}

@@ -2,6 +2,8 @@
 
 import { useState } from 'react'
 import { withPropertyValue } from '@/lib/propertyEstimate'
+import { mortgageSchedule } from '@/lib/mortgage'
+import { todayMonth } from '@/lib/months'
 
 export default function ManagePropertyModal({ property, liabilities, onClose, onSaved }) {
   const residence = property.primaryResidence
@@ -16,6 +18,7 @@ export default function ManagePropertyModal({ property, liabilities, onClose, on
   const [saving,  setSaving]  = useState(false)
   const [error,   setError]   = useState('')
 
+  const schedule = mortgageSchedule(residence, todayMonth())
   const equity = (Number(propValue) || 0) - (Number(mortBalance) || 0)
 
   const handleSave = async () => {
@@ -50,7 +53,6 @@ export default function ManagePropertyModal({ property, liabilities, onClose, on
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center p-4 modal-backdrop"
-      onClick={(e) => e.target === e.currentTarget && onClose()}
     >
       <div className="bg-card-dark border border-card-border rounded-2xl w-full max-w-xl max-h-[90vh] flex flex-col">
 
@@ -128,17 +130,24 @@ export default function ManagePropertyModal({ property, liabilities, onClose, on
               </div>
               <div>
                 <label className="label">Monthly Payment</label>
-                <div className="relative">
-                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-text-muted text-sm">£</span>
-                  <input
-                    type="number"
-                    value={mortMonthly}
-                    onChange={(e) => setMortMonthly(e.target.value)}
-                    className="input-field pl-7"
-                    min="0"
-                    step="10"
-                  />
-                </div>
+                {schedule ? (
+                  <p className="text-text-primary text-sm py-2">
+                    £{Math.round(schedule.monthlyPayment).toLocaleString('en-GB')}
+                    <span className="block text-text-muted text-xs">Calculated from Settings on the Property tab</span>
+                  </p>
+                ) : (
+                  <div className="relative">
+                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-text-muted text-sm">£</span>
+                    <input
+                      type="number"
+                      value={mortMonthly}
+                      onChange={(e) => setMortMonthly(e.target.value)}
+                      className="input-field pl-7"
+                      min="0"
+                      step="10"
+                    />
+                  </div>
+                )}
               </div>
               <div className="col-span-2">
                 <label className="label">Outstanding Balance</label>
@@ -159,7 +168,7 @@ export default function ManagePropertyModal({ property, liabilities, onClose, on
 
           {/* Live equity preview */}
           <div className="flex items-center justify-between rounded-lg bg-bg-dark border border-white/5 px-4 py-3">
-            <p className="text-xs text-text-muted uppercase tracking-wide">Equity preview</p>
+            <p className="text-xs text-text-muted uppercase tracking-wide">Equity, whole home</p>
             <p className={`font-playfair font-semibold ${equity >= 0 ? 'text-green-400' : 'text-red-400'}`}>
               {equity >= 0 ? '£' : '-£'}{Math.abs(equity).toLocaleString('en-GB')}
             </p>

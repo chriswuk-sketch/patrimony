@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useEffect, useRef } from 'react'
 import {
   AreaChart,
   Area,
@@ -10,7 +10,7 @@ import {
   ResponsiveContainer,
   ReferenceLine,
 } from 'recharts'
-import { projectPension } from '@/lib/pension'
+import { ageNow, projectPension } from '@/lib/pension'
 
 const fmt   = (n) => '£' + Math.round(n).toLocaleString('en-GB')
 
@@ -62,14 +62,59 @@ function Slider({ label, value, min, max, step = 1, onChange, unit = '', hint })
   )
 }
 
-export default function PensionTab({ wealth }) {
+const SAVE_DELAY_MS = 400
+
+const saveProjection = (pensionProjection) =>
+  fetch('/api/wealth', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ pensionProjection }),
+  })
+
+export default function PensionTab({ wealth, onWealthUpdate }) {
   const currentPot = wealth?.pension?.holdings?.reduce((s, h) => s + h.value, 0) ?? 0
 
-  const [currentAge,       setCurrentAge]       = useState(35)
-  const [retireAge,        setRetireAge]        = useState(60)
-  const [growthRate,       setGrowthRate]       = useState(6)
-  const [monthlyContrib,   setMonthlyContrib]   = useState(500)
-  const [contribGrowthRate, setContribGrowthRate] = useState(3)
+  const saved = wealth?.pension?.projection
+  const [currentAge,       setCurrentAge]       = useState(() => ageNow(saved, new Date()) ?? 35)
+  const [retireAge,        setRetireAge]        = useState(() => Math.max(saved?.retireAge ?? 60, currentAge + 1))
+  const [growthRate,       setGrowthRate]       = useState(saved?.growthRate ?? 6)
+  const [monthlyContrib,   setMonthlyContrib]   = useState(saved?.monthlyContrib ?? 500)
+  const [contribGrowthRate, setContribGrowthRate] = useState(saved?.contribGrowthRate ?? 3)
+
+  // Save the sliders shortly after the last change, and at once on leaving the tab.
+  const [ageSetOn, setAgeSetOn] = useState(saved?.ageSetOn ?? null)
+  const [saveFailed, setSaveFailed] = useState(false)
+  const pending = useRef(null)
+  const latest = useRef(null)
+  latest.current = { wealth, onWealthUpdate }
+  const touched = useRef(false)
+
+  useEffect(() => {
+    if (!touched.current) return
+    const projection = {
+      // The age as of ageSetOn, so that it goes up by itself in later years
+      currentAge: ageSetOn === saved?.ageSetOn ? saved.currentAge : currentAge,
+      ageSetOn, retireAge, growthRate, monthlyContrib, contribGrowthRate,
+    }
+    const save = () => {
+      clearTimeout(timer)
+      pending.current = null
+      const { wealth, onWealthUpdate } = latest.current
+      onWealthUpdate?.({ ...wealth, pension: { ...wealth.pension, projection } })
+      saveProjection(projection).then((res) => setSaveFailed(!res.ok), () => setSaveFailed(true))
+    }
+    const timer = setTimeout(save, SAVE_DELAY_MS)
+    pending.current = save
+    return () => clearTimeout(timer)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentAge, ageSetOn, retireAge, growthRate, monthlyContrib, contribGrowthRate])
+
+  useEffect(() => () => pending.current?.(), [])
+
+  const change = (setter) => (value) => {
+    touched.current = true
+    setter(value)
+  }
 
   const yearsToRetirement = Math.max(retireAge - currentAge, 0)
 
@@ -137,6 +182,7 @@ export default function PensionTab({ wealth }) {
         <p className="text-text-muted text-xs uppercase tracking-widest mb-5">
           Projection Controls
         </p>
+        {saveFailed && <p className="text-red-400 text-xs mb-3">These settings could not be saved.</p>}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           <Slider
             label="Current Age"
@@ -144,6 +190,8 @@ export default function PensionTab({ wealth }) {
             min={20}
             max={70}
             onChange={(v) => {
+              touched.current = true
+              setAgeSetOn(new Date().toISOString().slice(0, 10))
               setCurrentAge(v)
               if (v >= retireAge) setRetireAge(v + 1)
             }}
@@ -153,7 +201,7 @@ export default function PensionTab({ wealth }) {
             value={retireAge}
             min={currentAge + 1}
             max={80}
-            onChange={setRetireAge}
+            onChange={change(setRetireAge)}
           />
           <Slider
             label="Annual Growth Rate"
@@ -161,7 +209,7 @@ export default function PensionTab({ wealth }) {
             min={1}
             max={12}
             step={0.5}
-            onChange={setGrowthRate}
+            onChange={change(setGrowthRate)}
             unit="%"
             hint="fund return"
           />
@@ -171,7 +219,7 @@ export default function PensionTab({ wealth }) {
             min={0}
             max={3000}
             step={50}
-            onChange={setMonthlyContrib}
+            onChange={change(setMonthlyContrib)}
             unit=""
             hint="£/month"
           />
@@ -181,7 +229,7 @@ export default function PensionTab({ wealth }) {
             min={0}
             max={10}
             step={0.5}
-            onChange={setContribGrowthRate}
+            onChange={change(setContribGrowthRate)}
             unit="%"
             hint="per year"
           />

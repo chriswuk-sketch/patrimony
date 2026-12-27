@@ -11,9 +11,8 @@ out/
 .env.*.local
 
 # Your personal financial data — keep this off GitHub
-data/wealth.json
-data/history.json
-data/budget.json
+data/*
+!data/*.example.json
 
 # OS / editor
 .DS_Store

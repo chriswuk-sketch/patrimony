@@ -22,6 +22,7 @@ export default function ManageHpiModal({ residence, onClose, onSaved }) {
   const [interestRate,       setInterestRate]       = useState(residence.interestRate        ?? '')
   const [mortgageTerm,       setMortgageTerm]       = useState(residence.mortgageTerm        ?? 25)
   const [growthRateOverride, setGrowthRateOverride] = useState(residence.growthRateOverride  ?? '')
+  const [myDeposit,      setMyDeposit]      = useState(residence.ownership?.myDeposit ?? '')
   const [laQuery,        setLaQuery]        = useState(residence.localAuthority      ?? '')
   const [laOpen,         setLaOpen]         = useState(false)
   const [saving,         setSaving]         = useState(false)
@@ -48,6 +49,15 @@ export default function ManageHpiModal({ residence, onClose, onSaved }) {
       setError('Purchase date must be in YYYY-MM format, e.g. 2020-03')
       return
     }
+    const ownsPart = myDeposit !== ''
+    if (ownsPart && !(Number(deposit) > 0 && Number(deposit) < Number(purchasePrice))) {
+      setError('Enter the total deposit, below the purchase price, to work out your share.')
+      return
+    }
+    if (ownsPart && !(Number(myDeposit) >= 0 && Number(myDeposit) <= Number(deposit))) {
+      setError('Your part of the deposit can\'t be more than the total deposit.')
+      return
+    }
     setSaving(true)
     setError('')
     try {
@@ -68,6 +78,7 @@ export default function ManageHpiModal({ residence, onClose, onSaved }) {
             interestRate:        interestRate !== '' ? (Number(interestRate) || null) : null,
             mortgageTerm:        mortgageTerm !== '' ? (Number(mortgageTerm) || null) : null,
             growthRateOverride:  growthRateOverride !== '' ? Number(growthRateOverride) : null,
+            ownership: ownsPart ? { myDeposit: Number(myDeposit) } : null,
           },
         }),
       })
@@ -82,7 +93,6 @@ export default function ManageHpiModal({ residence, onClose, onSaved }) {
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center p-4 modal-backdrop"
-      onClick={(e) => e.target === e.currentTarget && onClose()}
     >
       <div className="bg-card-dark border border-card-border rounded-2xl w-full max-w-lg max-h-[90vh] flex flex-col">
 
@@ -247,7 +257,6 @@ export default function ManageHpiModal({ residence, onClose, onSaved }) {
             </div>
           )}
 
-          {/* Mortgage Details */}
           {/* Growth rate override */}
           <div className="border-t border-white/5 pt-5 space-y-2">
             <div>
@@ -289,7 +298,7 @@ export default function ManageHpiModal({ residence, onClose, onSaved }) {
             </div>
             <div className="grid grid-cols-3 gap-3">
               <div>
-                <label className="label">Deposit</label>
+                <label className="label">Total deposit</label>
                 <div className="relative">
                   <span className="absolute left-3 top-1/2 -translate-y-1/2 text-text-muted text-sm">£</span>
                   <input
@@ -330,6 +339,31 @@ export default function ManageHpiModal({ residence, onClose, onSaved }) {
                   min="5"
                   max="40"
                   step="1"
+                />
+              </div>
+            </div>
+          </div>
+
+          <div className="border-t border-white/5 pt-5 space-y-3">
+            <div>
+              <p className="text-text-muted text-xs uppercase tracking-widest mb-0.5">Your Share of the Home</p>
+              <p className="text-text-muted text-xs">
+                For a home you own with someone else. Shares follow the money paid in, and all mortgage capital
+                repaid counts as yours. Leave blank if the whole home is yours.
+              </p>
+            </div>
+            <div>
+              <label className="label" htmlFor="myDeposit">Your part of the deposit</label>
+              <div className="relative w-1/2">
+                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-text-muted text-sm">£</span>
+                <input
+                  id="myDeposit"
+                  type="number"
+                  value={myDeposit}
+                  onChange={(e) => setMyDeposit(e.target.value)}
+                  className="input-field pl-7"
+                  min="0"
+                  step="1000"
                 />
               </div>
             </div>

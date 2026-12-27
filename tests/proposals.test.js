@@ -68,14 +68,24 @@ test('the mortgage is kept when the schedule details are missing', () => {
   assert.equal(proposeMortgage({ ...residence, interestRate: null }, '2026-12').reason, 'no-schedule')
 })
 
-test('each symbol is priced once, and only for holdings with units', () => {
+test('each symbol is priced once, also for a fund that has no units yet', () => {
   const wealth = {
     isa: { holdings: [holding, { id: 'b', symbol: 'NOUNITS.L', units: null, value: 5 }] },
     pension: { holdings: [{ ...holding, id: 'c', units: 10 }] },
     property: { primaryResidence: residence },
   }
-  assert.deepEqual(symbolsToPrice(wealth), ['TEST.L'])
+  assert.deepEqual(symbolsToPrice(wealth), ['TEST.L', 'NOUNITS.L'])
   const p = buildProposals(wealth, { 'TEST.L': quote }, '2026-12')
   assert.equal(p.isa.b.reason, 'no-units')
   assert.equal(p.pension.c.value, 1012.3)
+})
+
+test('units typed in the update change the value, with or without a price', () => {
+  const wealth = {
+    isa: { holdings: [{ ...holding, units: 100 }] }, pension: { holdings: [] }, property: { primaryResidence: residence },
+  }
+  assert.equal(buildProposals(wealth, { 'TEST.L': quote }, '2026-12', { a: 110 }).isa.a.value, 11135.3)
+  const offline = buildProposals(wealth, {}, '2026-12', { a: 110 }).isa.a
+  assert.equal(offline.reason, 'no-price')
+  assert.equal(offline.value, 11000)
 })
