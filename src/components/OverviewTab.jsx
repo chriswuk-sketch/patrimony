@@ -89,7 +89,9 @@ export default function OverviewTab({ wealth, history, onHistoryUpdate }) {
     summariseWealth(wealth)
 
   const historyData = history.history || []
-  const hasBreakdown = historyData.some(
+  // Stack by category only if every month has categories. Otherwise months imported
+  // as a net worth total alone would disappear next to the monthly snapshots.
+  const hasBreakdown = historyData.length > 0 && historyData.every(
     (d) => d.cash != null || d.pensions != null || d.investments != null || d.property != null
   )
   const prev = historyData.length >= 2 ? historyData[historyData.length - 2].netWorth : netWorth

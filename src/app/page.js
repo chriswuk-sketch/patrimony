@@ -55,6 +55,18 @@ export default function Home() {
     setWealth(updatedWealth)
   }
 
+  // A monthly update also records a snapshot on the server, so reload the history
+  const handleMonthlySaved = async (updatedWealth) => {
+    setWealth(updatedWealth)
+    try {
+      const res = await fetch('/api/history')
+      if (!res.ok) throw new Error('History request failed')
+      setHistory(await res.json())
+    } catch (err) {
+      console.error('Failed to reload history:', err)
+    }
+  }
+
   const lastUpdated = wealth?.lastUpdated
     ? new Date(wealth.lastUpdated).toLocaleDateString('en-GB', {
         day: 'numeric',
@@ -166,7 +178,7 @@ export default function Home() {
         <UpdateModal
           wealth={wealth}
           onClose={() => setShowModal(false)}
-          onSaved={handleSaved}
+          onSaved={handleMonthlySaved}
         />
       )}
     </div>
