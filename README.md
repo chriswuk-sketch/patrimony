@@ -10,6 +10,7 @@ A personal wealth dashboard built with Next.js. Track your net worth, investment
 
 - **Overview** — Net worth summary with a stacked area chart broken down by cash, investments, pensions, and property. Import your history via CSV.
 - **Accounts** — Cash, ISA, and pension holdings with live prices pulled from Yahoo Finance.
+- **Monthly update** — Proposes ISA and pension values (units × live price) and the mortgage balance (from the repayment schedule) for you to check before saving. Savings and the property value are typed in. If a value can't be calculated, the last one is kept and the form says why.
 - **Pension** — Project your pension pot to retirement with contribution modelling, year-on-year growth assumptions, and real-value (inflation-adjusted) output.
 - **Budget** — Three-pot planning tool (Core Expenses / Savings / Free Expenditure) with itemised expense tracking.
 - **Property** — Estimate your property's current value using the UK Land Registry House Price Index, with a 12-month projection and full equity breakdown (capital repaid vs. price appreciation).
@@ -60,5 +61,7 @@ No personal data is transmitted anywhere else.
 - The Land Registry HPI endpoint can take up to 30 seconds to respond. Results are cached in localStorage for 24 hours.
 - HPI data typically lags the current date by 2–3 months.
 - Some smaller local authority districts may not have their own HPI data — try searching at county level instead
+- The mortgage calculation assumes a fixed rate, level payments from the month after purchase, and no overpayments. Correct the balance by hand if yours differs.
+- Holdings priced in a currency other than pounds are not converted. An ISIN can resolve to a dollar listing (IE00BK5BQT80 gives VWRA.L), so enter the ticker of the pound listing (VWRP.L) instead.
 - Live prices require a valid ticker symbol (e.g. VWRP.L) or ISIN resolvable via Yahoo Finance.
 
