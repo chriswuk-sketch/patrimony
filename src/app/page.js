@@ -185,7 +185,12 @@ export default function Home() {
           <BackupNotice backup={backup} onChange={setBackup} onOpen={() => setShowBackups(true)} />
         )}
         {activeTab === 'Overview' && (
-          <OverviewTab wealth={wealth} history={history} onHistoryUpdate={setHistory} />
+          <OverviewTab
+            wealth={wealth}
+            history={history}
+            onHistoryUpdate={setHistory}
+            onWealthUpdate={setWealth}
+          />
         )}
         {activeTab === 'Accounts' && (
           <AccountsTab wealth={wealth} onWealthUpdate={handleSaved} />

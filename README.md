@@ -9,6 +9,7 @@ A personal wealth dashboard built with Next.js. Track your net worth, investment
 ## Features
 
 - **Overview** — Net worth, what changed since the last earlier month and why (money paid in, market movement, home value, mortgage repaid), accessible versus locked-up wealth, and a stacked area chart. Each monthly update adds that month's snapshot (saving again in the same month replaces it), and you can import earlier history via CSV.
+- **Tax-year allowances** — How much of your ISA and pension allowances you have used, what is left before 5 April, and unused pension allowance from earlier years. You enter the totals paid in; tax relief on payments from your bank account is added for you.
 - **Accounts** — Cash, ISA, and pension holdings with live prices pulled from Yahoo Finance.
 - **Monthly update** — Type in your savings and the fund units you hold. ISA and pension values (units × live price) and the mortgage balance (from the repayment schedule) are worked out for you to check, and the form shows net worth before and after. The property value is filled in from the Land Registry estimate if you have chosen to use it; otherwise your last figure stays. If a value can't be calculated, the last one is kept and the form says why.
 - **Pension** — Project your pension pot to retirement with contribution modelling, year-on-year growth assumptions, and real-value (inflation-adjusted) output. Your settings are saved.
@@ -86,5 +87,6 @@ If you turn on backups, copies of your data also go to the folder you choose. No
 - Shared ownership: your share of the equity (value minus mortgage) is (your deposit + capital repaid) ÷ (both deposits + capital repaid). All capital repaid counts as yours. The rule is in `src/lib/ownership.js`.
 - Contributions are the change in units at the average of the two months' prices, so the split between money paid in and market movement is only as good as the units you enter.
 - Holdings priced in a currency other than pounds are not converted. An ISIN can resolve to a dollar listing (IE00BK5BQT80 gives VWRA.L), so enter the ticker of the pound listing (VWRP.L) instead.
+- ISA and pension limits are stored by tax year in `src/lib/allowances.js`. Add the new year each spring; until then the app uses the latest known limits and says so.
 - Live prices require a valid ticker symbol (e.g. VWRP.L) or ISIN resolvable via Yahoo Finance.
 

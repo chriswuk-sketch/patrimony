@@ -43,6 +43,10 @@ const MONTHLY_STEPS = [
     contribution, and they are how the app tells money you paid in from market movement.
   </>,
   <>
+    Under <Ui>Paid in this tax year</Ui>, update the totals paid into your ISAs and pension since 6 April. Your
+    provider usually shows them. This is optional and only feeds the allowance tracker.
+  </>,
+  <>
     Look over the values under <Ui>Worked out for you</Ui>. Lines marked <Ui>Check this</Ui> open by
     themselves. Select any other line to see how it was calculated or to type your own figure.
   </>,
@@ -57,7 +61,7 @@ const MONTHLY_STEPS = [
 ]
 
 const TABS = [
-  ['Overview', 'Your net worth, what changed since the last earlier month and why, and the trend. Accessible is cash and ISA; locked up is pensions and home equity. You can import older months from a CSV file here.'],
+  ['Overview', 'Your net worth, what changed since the last earlier month and why, your ISA and pension allowances, and the trend. Accessible is cash and ISA; locked up is pensions and home equity. You can import older months from a CSV file here.'],
   ['Accounts', 'Every account and holding, with live fund prices. Changes under Manage count towards net worth at once, but reach the chart only with the next monthly update.'],
   ['Pension', 'A projection of your pension pot to retirement. Your slider settings are saved.'],
   ['Property', 'The Land Registry estimate, a 12-month projection, your equity and your share of it. Choose whether the estimate or your own figure counts towards net worth.'],
@@ -74,6 +78,12 @@ const GOOD_TO_KNOW = [
   <>
     <Ui>Overpaid your mortgage or changed rate?</Ui> The calculated balance assumes a fixed rate and no
     overpayments. Type in the balance from your lender each month instead.
+  </>,
+  <>
+    <Ui>ISA and pension allowances</Ui> run from 6 April to 5 April. Unused ISA allowance is lost. Unused pension
+    allowance can be carried forward for three years if you were in a pension scheme then, but not if you have
+    already taken money flexibly from a pension. Use <Ui>✎ Edit payments</Ui> on the Overview for earlier years or a lower
+    pension allowance. The tracker doesn&apos;t cover final salary or career average pensions.
   </>,
   <>
     <Ui>The property estimate</Ui> follows average prices in your local authority, 2 to 3 months behind. It

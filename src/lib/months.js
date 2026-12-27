@@ -11,10 +11,14 @@ export function addMonths(yyyymm, n) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
 }
 
-export function todayMonth() {
+// Today as 'YYYY-MM-DD' in local time
+export function localToday() {
   const d = new Date()
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
+  const pad = (n) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
 }
+
+export const todayMonth = () => localToday().slice(0, 7)
 
 // Sort key of a history label such as 'Jan 2025', or 0 if it isn't one.
 export function monthLabelToSortKey(label) {
