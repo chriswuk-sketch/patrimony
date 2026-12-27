@@ -57,7 +57,7 @@ Run this once in the project folder:
 
 It puts a **Patrimony** icon on your desktop. Double-click it to start the app and open it in its own window (Edge, or Chrome if Edge is missing). The app stops a few seconds after you close that window. A minimised console window sits in the taskbar while it runs.
 
-- Code updates appear the next time you open it, and new packages are installed automatically.
+- Each time you open it, it first fetches the latest version from GitHub and installs any new packages. This only happens on the `master` branch and never touches your figures. If you are offline, or your own code changes block the update, it opens the version you already have.
 - If you move the project folder, run `npm run shortcut` again.
 - The app started this way is reachable only from your own computer, not from other devices on your network.
 
