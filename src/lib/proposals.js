@@ -1,4 +1,5 @@
 import { mortgageSchedule } from './mortgage.js'
+import { outstandingMortgage } from './netWorth.js'
 
 const LARGE_CHANGE = 0.25
 
@@ -34,8 +35,8 @@ export function proposeHolding(holding, quote, savedUnits) {
   }
 }
 
-export function proposeMortgage(residence, asOfMonth) {
-  const last = residence?.mortgageBalance
+// last is the balance that counts now, which may itself come from the schedule.
+export function proposeMortgage(residence, asOfMonth, last = residence?.mortgageBalance) {
   const schedule = mortgageSchedule(residence, asOfMonth)
   if (!schedule) return kept(last, 'no-schedule')
 
@@ -67,6 +68,6 @@ export function buildProposals(wealth, quotes, asOfMonth, unitValues = {}) {
   return {
     isa: forHoldings(wealth.isa?.holdings),
     pension: forHoldings(wealth.pension?.holdings),
-    mortgage: proposeMortgage(wealth.property?.primaryResidence, asOfMonth),
+    mortgage: proposeMortgage(wealth.property?.primaryResidence, asOfMonth, outstandingMortgage(wealth).balance),
   }
 }
