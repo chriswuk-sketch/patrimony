@@ -174,13 +174,15 @@ export default function OverviewTab({
             </span>
           </div>
         )}
-        <PriceSwitch
-          value={priceBasis}
-          onChange={onPriceBasisChange}
-          inflation={inflation}
-          baseMonth={month}
-          firstMonth={nominalData.length ? sortKeyToMonth(nominalData[0].time) : month}
-        />
+        <div className="mt-5">
+          <PriceSwitch
+            value={priceBasis}
+            onChange={onPriceBasisChange}
+            inflation={inflation}
+            baseMonth={month}
+            firstMonth={nominalData.length ? sortKeyToMonth(nominalData[0].time) : month}
+          />
+        </div>
       </div>
 
       {unsettled.length > 0 && (

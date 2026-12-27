@@ -7,6 +7,7 @@ import { wealthMonth } from '@/lib/netWorth'
 import { fmtShare } from '@/lib/ownership'
 import { SCENARIOS, explainProjection, mortgagePlan, projectWealth, projectionSettings } from '@/lib/projection'
 import { keyToLabel, monthTicks } from '@/lib/timeAxis'
+import PriceSwitch from './PriceSwitch'
 
 const fmt = (n) => (Math.round(n) < 0 ? '−£' : '£') + Math.round(Math.abs(n)).toLocaleString('en-GB')
 const fmtAxis = (n) =>
@@ -81,7 +82,7 @@ function ProjectionTooltip({ active, payload }) {
   )
 }
 
-export default function ProjectionTab({ wealth, onWealthUpdate, priceBasis = 'nominal' }) {
+export default function ProjectionTab({ wealth, onWealthUpdate, priceBasis, onPriceBasisChange }) {
   const [selected, setSelected] = useState('central')
   const [saveFailed, setSaveFailed] = useState(false)
   const real = priceBasis === 'real'
@@ -174,6 +175,15 @@ export default function ProjectionTab({ wealth, onWealthUpdate, priceBasis = 'no
             ? `Runs at most to retirement at ${settings.retireAge}, as set on the Pension tab, because withdrawals are not modelled.`
             : 'Set your current age on the Pension tab to stop the projection at retirement. Withdrawals are not modelled.'}
         </p>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <PriceSwitch value={priceBasis} onChange={onPriceBasisChange} />
+        {real && (
+          <p className="text-text-muted text-xs">
+            In {base} prices, using the inflation rate assumed in each scenario below.
+          </p>
+        )}
       </div>
 
       {/* Results, which also choose the scenario explained below */}

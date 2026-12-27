@@ -186,7 +186,12 @@ export default function Home() {
           <PropertyTab wealth={wealth} onWealthUpdate={handleSaved} />
         )}
         {activeTab === 'Projection' && (
-          <ProjectionTab wealth={wealth} onWealthUpdate={setWealth} />
+          <ProjectionTab
+            wealth={wealth}
+            onWealthUpdate={setWealth}
+            priceBasis={priceBasis}
+            onPriceBasisChange={setPriceBasis}
+          />
         )}
         {activeTab === 'Guide' && <GuideTab />}
       </main>
