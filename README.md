@@ -8,7 +8,7 @@ A personal wealth dashboard built with Next.js. Track your net worth, investment
 
 ## Features
 
-- **Overview** — Net worth summary with a stacked area chart broken down by cash, investments, pensions, and property. Import your history via CSV.
+- **Overview** — Net worth summary with a stacked area chart broken down by cash, investments, pensions, and property. Each monthly update adds that month's snapshot to the chart (saving again in the same month replaces it), and you can import earlier history via CSV.
 - **Accounts** — Cash, ISA, and pension holdings with live prices pulled from Yahoo Finance.
 - **Pension** — Project your pension pot to retirement with contribution modelling, year-on-year growth assumptions, and real-value (inflation-adjusted) output.
 - **Budget** — Three-pot planning tool (Core Expenses / Savings / Free Expenditure) with itemised expense tracking.

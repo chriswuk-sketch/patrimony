@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import fs from 'fs'
 import path from 'path'
+import { readHistory, mergeHistory, writeHistory, buildSnapshot } from '@/lib/history'
 
 const dataPath = path.join(process.cwd(), 'data', 'wealth.json')
 
@@ -102,7 +103,16 @@ export async function POST(request) {
       liabilities: updatedLiabilities,
     }
 
+    // Only the monthly update sends per-id values; the manage modals send full
+    // replacements and don't add to the history. Read the history before writing
+    // anything, so that an unreadable file fails the save instead of half-saving.
+    const isMonthlyUpdate = Boolean(body.cashValues || body.isaValues || body.pensionValues)
+    const history = isMonthlyUpdate
+      ? mergeHistory(readHistory(), [buildSnapshot(updated, new Date())])
+      : null
+
     fs.writeFileSync(dataPath, JSON.stringify(updated, null, 2))
+    if (history) writeHistory(history)
     return NextResponse.json(updated)
   } catch (error) {
     return NextResponse.json({ error: 'Failed to update wealth data' }, { status: 500 })
