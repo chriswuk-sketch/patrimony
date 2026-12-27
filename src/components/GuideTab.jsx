@@ -28,6 +28,10 @@ const FIRST_SETUP = [
     If you own the home with someone else, enter <Ui>Your part of the deposit</Ui> in the same place. Only your
     share of the equity then counts.
   </>,
+  <>
+    Press <Ui>Set up backups</Ui> at the top of the page and confirm your Google Drive folder. This needs Google
+    Drive for desktop on this computer.
+  </>,
 ]
 
 const MONTHLY_STEPS = [
@@ -47,7 +51,8 @@ const MONTHLY_STEPS = [
   </>,
   <>
     Press <Ui>Save Update</Ui>. The Overview then shows what changed and why, and this month is added to the chart. Saving
-    again in the same month replaces that month&apos;s point.
+    again in the same month replaces that month&apos;s point. If backups are on, a dated copy goes to your Google
+    Drive.
   </>,
 ]
 
@@ -75,8 +80,9 @@ const GOOD_TO_KNOW = [
     knows nothing about your home&apos;s condition or lease.
   </>,
   <>
-    <Ui>Back up your data.</Ui> Your figures exist only on this computer, in the <code>data</code> folder of the
-    app. Copy <code>wealth.json</code> and <code>history.json</code> somewhere safe from time to time.
+    <Ui>Backups</Ui> are at the bottom of every page, where you can also restore an earlier copy. Only a monthly
+    update makes one by itself, so press <Ui>Back up now</Ui> after changing accounts or importing months. A red
+    message appears if a backup fails. Old copies are never deleted.
   </>,
 ]
 

@@ -1,6 +1,6 @@
 # Patrimony
 
-A personal wealth dashboard built with Next.js. Track your net worth, investments, pension and property value — all locally, with no data leaving your machine.
+A personal wealth dashboard built with Next.js. Track your net worth, investments, pension and property value — all stored locally on your machine.
 
 ![Next.js](https://img.shields.io/badge/Next.js-black?logo=next.js) ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-38bdf8?logo=tailwindcss&logoColor=white) ![Recharts](https://img.shields.io/badge/Recharts-22c55e)
 
@@ -13,6 +13,7 @@ A personal wealth dashboard built with Next.js. Track your net worth, investment
 - **Monthly update** — Type in your savings and the fund units you hold. ISA and pension values (units × live price) and the mortgage balance (from the repayment schedule) are worked out for you to check, and the form shows net worth before and after. The property value is filled in from the Land Registry estimate if you have chosen to use it; otherwise your last figure stays. If a value can't be calculated, the last one is kept and the form says why.
 - **Pension** — Project your pension pot to retirement with contribution modelling, year-on-year growth assumptions, and real-value (inflation-adjusted) output. Your settings are saved.
 - **Property** — Estimate your property's current value using the UK Land Registry House Price Index, with a 12-month projection and full equity breakdown (capital repaid vs. price appreciation). Choose whether that estimate or your own figure counts towards net worth; once you use the estimate, each monthly update fills in the latest one for you to confirm. If you own the home with someone else, enter your part of the deposit and only your share of the equity counts.
+- **Backups** — After each monthly update, a dated copy of your data goes to your Google Drive folder. You can restore any of them in the app.
 - **Guide** — A short user guide: first-time setup, the monthly routine, and what each tab does.
 
 ## Stack
@@ -20,7 +21,7 @@ A personal wealth dashboard built with Next.js. Track your net worth, investment
 - [Next.js](https://nextjs.org/) (App Router)
 - [Tailwind CSS](https://tailwindcss.com/)
 - [Recharts](https://recharts.org/)
-- Data stored locally in `/data/*.json` — nothing is sent to a server
+- Data stored locally in `/data/*.json`, with optional backups to your own Google Drive
 
 ## Getting Started
 
@@ -61,12 +62,21 @@ It puts a **Patrimony** icon on your desktop. Double-click it to start the app a
 - If you move the project folder, run `npm run shortcut` again.
 - The app started this way is reachable only from your own computer, not from other devices on your network.
 
+## Backups
+
+Backups need [Google Drive for desktop](https://www.google.com/drive/download/), which uploads the files; the app itself never signs in to Google. Press **Set up backups** in the app and confirm the folder. Any other synced folder works too.
+
+- Each backup is one file, `Patrimony backups/patrimony-<date>_<time>.json`, holding every data file. It is not encrypted. Old backups are never deleted.
+- A monthly update makes a backup. Other changes don't, so use **Backups > Back up now** after them.
+- If a backup fails, the update is still saved and the app shows a message until a backup succeeds. The app can tell that the file reached the folder, not that Google Drive has uploaded it.
+- To restore, open **Backups** at the bottom of the page. The current files are first copied to `data/before-restore-<date>_<time>`. On a new computer, the app offers this when it finds no data.
+
 ## Data & Privacy
 All data is stored in the /data folder on your own machine. These files are excluded from git via .gitignore and will never be committed or pushed to GitHub. The app makes two external network requests:
 
 Yahoo Finance — to fetch live prices for holdings you configure (optional)
 Land Registry HPI SPARQL endpoint — to fetch house price index data for your local authority (optional, Property tab only)
-No personal data is transmitted anywhere else.
+If you turn on backups, copies of your data also go to the folder you choose. No personal data is transmitted anywhere else.
 
 ## Notes
 - The Land Registry HPI endpoint can take up to 30 seconds to respond. Results are cached in localStorage for 24 hours.
