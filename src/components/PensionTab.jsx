@@ -10,7 +10,8 @@ import {
   ResponsiveContainer,
   ReferenceLine,
 } from 'recharts'
-import { ageNow, projectPension } from '@/lib/pension'
+import { PENSION_DEFAULTS, ageNow, projectPension } from '@/lib/pension'
+import { projectionSettings } from '@/lib/projection'
 
 const fmt   = (n) => '£' + Math.round(n).toLocaleString('en-GB')
 
@@ -75,11 +76,14 @@ export default function PensionTab({ wealth, onWealthUpdate }) {
   const currentPot = wealth?.pension?.holdings?.reduce((s, h) => s + h.value, 0) ?? 0
 
   const saved = wealth?.pension?.projection
-  const [currentAge,       setCurrentAge]       = useState(() => ageNow(saved, new Date()) ?? 35)
-  const [retireAge,        setRetireAge]        = useState(() => Math.max(saved?.retireAge ?? 60, currentAge + 1))
-  const [growthRate,       setGrowthRate]       = useState(saved?.growthRate ?? 6)
-  const [monthlyContrib,   setMonthlyContrib]   = useState(saved?.monthlyContrib ?? 500)
-  const [contribGrowthRate, setContribGrowthRate] = useState(saved?.contribGrowthRate ?? 3)
+  const [currentAge,       setCurrentAge]       = useState(() => ageNow(saved, new Date()) ?? PENSION_DEFAULTS.currentAge)
+  const [retireAge,        setRetireAge]        = useState(() => Math.max(saved?.retireAge ?? PENSION_DEFAULTS.retireAge, currentAge + 1))
+  const [growthRate,       setGrowthRate]       = useState(saved?.growthRate ?? PENSION_DEFAULTS.growthRate)
+  const [monthlyContrib,   setMonthlyContrib]   = useState(saved?.monthlyContrib ?? PENSION_DEFAULTS.monthlyContrib)
+  const [contribGrowthRate, setContribGrowthRate] = useState(saved?.contribGrowthRate ?? PENSION_DEFAULTS.contribGrowthRate)
+
+  // Set on the Projection tab, so that both tabs use the same rate
+  const { inflation } = projectionSettings(wealth, new Date()).scenarios.central
 
   // Save the sliders shortly after the last change, and at once on leaving the tab.
   const [ageSetOn, setAgeSetOn] = useState(saved?.ageSetOn ?? null)
@@ -119,8 +123,8 @@ export default function PensionTab({ wealth, onWealthUpdate }) {
   const yearsToRetirement = Math.max(retireAge - currentAge, 0)
 
   const chartData = useMemo(
-    () => projectPension({ currentPot, currentAge, retireAge, growthRate, monthlyContrib, contribGrowthRate }),
-    [currentPot, currentAge, retireAge, growthRate, monthlyContrib, contribGrowthRate]
+    () => projectPension({ currentPot, currentAge, retireAge, growthRate, monthlyContrib, contribGrowthRate, inflation }),
+    [currentPot, currentAge, retireAge, growthRate, monthlyContrib, contribGrowthRate, inflation]
   )
 
   const last            = chartData[chartData.length - 1] ?? { value: currentPot, realValue: currentPot }
@@ -160,7 +164,7 @@ export default function PensionTab({ wealth, onWealthUpdate }) {
           </p>
           <p className="font-playfair text-4xl font-bold text-blue-400 mb-1">{fmt(realPot)}</p>
           <p className="text-text-muted text-xs">
-            After 2% p.a. inflation over {yearsToRetirement} yrs
+            After {inflation}% p.a. inflation over {yearsToRetirement} yrs
           </p>
         </div>
 
@@ -351,8 +355,8 @@ export default function PensionTab({ wealth, onWealthUpdate }) {
           </p>
           <p>
             <strong className="text-text-primary">Today's money</strong> deflates the projected pot by{' '}
-            <strong className="text-text-primary">2% per year</strong> to express future purchasing power
-            in present-day terms. Income figures use the inflation-adjusted pot.
+            <strong className="text-text-primary">{inflation}% per year</strong> to express future purchasing power
+            in present-day terms. You can change that rate on the Projection tab. Income figures use the inflation-adjusted pot.
           </p>
           <p>
             Each year&apos;s contributions earn half a year of growth in that year, because they are paid in monthly.
