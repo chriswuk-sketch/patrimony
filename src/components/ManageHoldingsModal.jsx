@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { formatPrice } from '@/lib/prices'
 
 const PALETTE = ['#ff6b6b', '#4cc97a', '#4c8ec9', '#c9a84c', '#9b4cc9', '#4cc9c9', '#ff9f43', '#a29bfe']
 
@@ -9,11 +10,11 @@ function generateId() {
 }
 
 // Inline price-test badge
-function PriceBadge({ status, price }) {
+function PriceBadge({ status, price, currency }) {
   if (status === 'loading') return <span className="text-xs text-text-muted animate-pulse">Fetching…</span>
   if (status === 'ok') return (
     <span className="text-xs text-green-400 font-mono">
-      £{price?.toFixed(2)} ✓
+      {formatPrice(price, currency)} ✓
     </span>
   )
   if (status === 'error') return <span className="text-xs text-red-400">Not found</span>
@@ -75,7 +76,7 @@ export default function ManageHoldingsModal({ holdings, type, title, onClose, on
         setRows((prev) =>
           prev.map((r) =>
             r.id === id
-              ? { ...r, _priceStatus: 'ok', _priceValue: data.price }
+              ? { ...r, _priceStatus: 'ok', _priceValue: data.price, _priceCurrency: data.currency }
               : r
           )
         )
@@ -89,7 +90,7 @@ export default function ManageHoldingsModal({ holdings, type, title, onClose, on
     setSaving(true)
     setError('')
     try {
-      const holdingsPayload = rows.map(({ _hasUnits, _priceStatus, _priceValue, ...rest }) => ({
+      const holdingsPayload = rows.map(({ _hasUnits, _priceStatus, _priceValue, _priceCurrency, ...rest }) => ({
         ...rest,
         symbol: rest.symbol?.trim() || null,
         units: _hasUnits ? (Number(rest.units) || 0) : null,
@@ -215,7 +216,7 @@ export default function ManageHoldingsModal({ holdings, type, title, onClose, on
                   </div>
                   {row._priceStatus && (
                     <div className="mt-1.5">
-                      <PriceBadge status={row._priceStatus} price={row._priceValue} />
+                      <PriceBadge status={row._priceStatus} price={row._priceValue} currency={row._priceCurrency} />
                     </div>
                   )}
                 </div>
@@ -272,10 +273,10 @@ export default function ManageHoldingsModal({ holdings, type, title, onClose, on
               </div>
 
               {/* Value preview if price and units known */}
-              {row._priceStatus === 'ok' && row._hasUnits && row.units && (
+              {row._priceStatus === 'ok' && row._priceCurrency === 'GBP' && row._hasUnits && row.units && (
                 <div className="flex justify-between text-xs pt-1">
                   <span className="text-text-muted">
-                    {row.units} units × £{row._priceValue?.toFixed(2)}
+                    {row.units} units × {formatPrice(row._priceValue, row._priceCurrency)}
                   </span>
                   <span className="text-gold font-playfair">
                     ≈ £{Math.round(Number(row.units) * row._priceValue).toLocaleString('en-GB')}
