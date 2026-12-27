@@ -30,7 +30,34 @@ function Field({ label, name, value, onChange, prefix = '£' }) {
           onChange={onChange}
           className={`input-field ${prefix ? 'pl-7' : ''}`}
           min="0"
-          step="100"
+          step="any"
+          required
+        />
+      </div>
+    </div>
+  )
+}
+
+// Must stay outside UpdateModal: a component defined during render is remounted
+// on every keystroke, which drops the input's focus.
+function HoldingValueField({ holding, valueMap, onChange }) {
+  return (
+    <div>
+      <label className="label">
+        {holding.institution}
+        {holding.name ? ` — ${holding.name}` : ''}
+        {holding.symbol ? ` (${holding.symbol})` : ''}
+      </label>
+      <div className="relative">
+        <span className="absolute left-3 top-1/2 -translate-y-1/2 text-text-muted text-sm">£</span>
+        <input
+          type="number"
+          value={valueMap[holding.id] ?? ''}
+          onChange={(e) => onChange(holding.id, e.target.value)}
+          className="input-field pl-7"
+          min="0"
+          step="any"
+          required
         />
       </div>
     </div>
@@ -103,29 +130,6 @@ export default function UpdateModal({ onClose, onSaved, wealth }) {
   const isaHoldings = wealth?.isa?.holdings ?? []
   const pensionHoldings = wealth?.pension?.holdings ?? []
 
-  function HoldingValueField({ holding, valueMap, onChange }) {
-    return (
-      <div>
-        <label className="label">
-          {holding.institution}
-          {holding.name ? ` — ${holding.name}` : ''}
-          {holding.symbol ? ` (${holding.symbol})` : ''}
-        </label>
-        <div className="relative">
-          <span className="absolute left-3 top-1/2 -translate-y-1/2 text-text-muted text-sm">£</span>
-          <input
-            type="number"
-            value={valueMap[holding.id] ?? ''}
-            onChange={(e) => onChange(holding.id, e.target.value)}
-            className="input-field pl-7"
-            min="0"
-            step="100"
-          />
-        </div>
-      </div>
-    )
-  }
-
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center p-4 modal-backdrop"
@@ -170,7 +174,8 @@ export default function UpdateModal({ onClose, onSaved, wealth }) {
                       onChange={(e) => makeValueHandler(setCashValues)(account.id, e.target.value)}
                       className="input-field pl-7"
                       min="0"
-                      step="100"
+                      step="any"
+                      required
                     />
                   </div>
                 </div>
