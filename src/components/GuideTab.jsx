@@ -24,38 +24,47 @@ const FIRST_SETUP = [
     enter your purchase details, deposit, interest rate and term. These give the property estimate and the
     mortgage balance.
   </>,
+  <>
+    If you own the home with someone else, enter <Ui>Your part of the deposit</Ui> in the same place. Only your
+    share of the equity then counts.
+  </>,
 ]
 
 const MONTHLY_STEPS = [
   <>
-    If you bought or sold fund units, change <Ui>Units Held</Ui> first, under <Ui>⚙ Manage</Ui> on{' '}
-    <Ui>Accounts</Ui>. This includes regular pension and ISA contributions.
-  </>,
-  <>
     Press <Ui>+ Monthly Update</Ui> at the top of the page.
   </>,
-  <>Type in your savings balances.</>,
   <>
-    Check the calculated ISA, pension and mortgage values, and the property value. You can type over any of
-    them. Amber notes show what needs a closer look.
+    Type in your savings balances and the fund units you now hold. Units go up with every pension and ISA
+    contribution, and they are how the app tells money you paid in from market movement.
   </>,
   <>
-    Press <Ui>Save Update</Ui>. Your net worth is recalculated and this month is added to the chart. Saving
+    Look over the values under <Ui>Worked out for you</Ui>. Lines marked <Ui>Check this</Ui> open by
+    themselves. Select any other line to see how it was calculated or to type your own figure.
+  </>,
+  <>
+    Compare the old and new net worth at the bottom of the form.
+  </>,
+  <>
+    Press <Ui>Save Update</Ui>. The Overview then shows what changed and why, and this month is added to the chart. Saving
     again in the same month replaces that month&apos;s point.
   </>,
 ]
 
 const TABS = [
-  ['Overview', 'Your net worth, the change since the last earlier month, and the trend. You can import older months from a CSV file here.'],
+  ['Overview', 'Your net worth, what changed since the last earlier month and why, and the trend. Accessible is cash and ISA; locked up is pensions and home equity. You can import older months from a CSV file here.'],
   ['Accounts', 'Every account and holding, with live fund prices. Changes under Manage count towards net worth at once, but reach the chart only with the next monthly update.'],
-  ['Pension', 'A projection of your pension pot to retirement. The sliders are for trying things out and are not saved.'],
-  ['Budget', 'Splits your monthly income into three pots. Separate from net worth. Press Save changes to keep your edits.'],
-  ['Property', 'The Land Registry estimate, a 12-month projection and your equity. Choose whether the estimate or your own figure counts towards net worth.'],
+  ['Pension', 'A projection of your pension pot to retirement. Your slider settings are saved.'],
+  ['Property', 'The Land Registry estimate, a 12-month projection, your equity and your share of it. Choose whether the estimate or your own figure counts towards net worth.'],
 ]
 
 const GOOD_TO_KNOW = [
   <>
-    <Ui>Net worth</Ui> is cash, ISA, pension and property value, minus the mortgage.
+    <Ui>Net worth</Ui> is cash, ISA, pension and your share of the home&apos;s value minus the mortgage.
+  </>,
+  <>
+    <Ui>Your share of the home</Ui> follows the money paid in: your deposit plus all mortgage capital repaid,
+    divided by both deposits plus the capital repaid. It rises as the mortgage is paid off.
   </>,
   <>
     <Ui>Overpaid your mortgage or changed rate?</Ui> The calculated balance assumes a fixed rate and no
@@ -67,8 +76,7 @@ const GOOD_TO_KNOW = [
   </>,
   <>
     <Ui>Back up your data.</Ui> Your figures exist only on this computer, in the <code>data</code> folder of the
-    app. Copy <code>wealth.json</code>, <code>history.json</code> and <code>budget.json</code> somewhere safe
-    from time to time.
+    app. Copy <code>wealth.json</code> and <code>history.json</code> somewhere safe from time to time.
   </>,
 ]
 

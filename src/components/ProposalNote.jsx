@@ -21,10 +21,11 @@ const PROBLEMS = ['no-price', 'not-gbp', 'below-schedule']
 // Explains where the number in a monthly update field came from.
 export default function ProposalNote({ proposal }) {
   if (!proposal) return <p className="text-text-muted text-xs mt-1 animate-pulse">Calculating…</p>
+  const adjusted = proposal.status === 'kept' && proposal.value !== proposal.last
 
   if (proposal.status === 'kept') {
     const colour = PROBLEMS.includes(proposal.reason) ? 'text-amber-400' : 'text-text-muted'
-    return <p className={`${colour} text-xs mt-1`}>{KEPT_REASONS[proposal.reason](proposal)}</p>
+    return <p className={`${colour} text-xs mt-1`}>{KEPT_REASONS[proposal.reason](proposal)}{adjusted && ' Adjusted for the units you changed.'}</p>
   }
 
   return (

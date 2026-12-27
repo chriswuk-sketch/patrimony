@@ -25,7 +25,7 @@
         "institution": "Vanguard",
         "name": "Vanguard FTSE Global All Cap",
         "symbol": "VWRP.L",
-        "units": 100,
+        "units": 320,
         "value": 45000
       }
     ]
@@ -45,7 +45,8 @@
       "bedrooms": 2,
       "deposit": 60000,
       "interestRate": 4.0,
-      "mortgageTerm": 25
+      "mortgageTerm": 25,
+      "ownership": { "myDeposit": 20000 }
     }
   },
   "pension": {
@@ -55,7 +56,7 @@
         "institution": "Vanguard SIPP",
         "name": "Vanguard FTSE Global All Cap",
         "symbol": "VWRP.L",
-        "units": 200,
+        "units": 355,
         "value": 50000
       }
     ]

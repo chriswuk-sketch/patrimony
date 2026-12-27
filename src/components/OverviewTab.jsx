@@ -2,7 +2,14 @@
 
 import { useState } from 'react'
 import dynamic from 'next/dynamic'
-import { changeSincePrevious, summariseWealth } from '@/lib/netWorth'
+import { previousEntry, summariseWealth, wealthMonth } from '@/lib/netWorth'
+import { buildSnapshot } from '@/lib/snapshot'
+import { entriesWithoutShare } from '@/lib/historyShare'
+import { fmtShare } from '@/lib/ownership'
+import { monthLabelToSortKey } from '@/lib/months'
+import { keyToLabel, monthTicks } from '@/lib/timeAxis'
+import ChangeCard from './ChangeCard'
+import HistoryShareNotice from './HistoryShareNotice'
 import {
   AreaChart,
   Area,
@@ -18,8 +25,7 @@ import {
 
 const HistoryUploadModal = dynamic(() => import('./HistoryUploadModal'), { ssr: false })
 
-const fmt = (n) =>
-  '£' + Math.round(n).toLocaleString('en-GB')
+const fmt = (n) => (n < 0 ? '−£' : '£') + Math.round(Math.abs(n)).toLocaleString('en-GB')
 
 const COLORS = ['#c9a84c', '#4c8ec9', '#4cc97a', '#c94c4c', '#9b4cc9']
 
@@ -31,7 +37,7 @@ const STACK_COLORS = {
 }
 
 const STACK_LABELS = {
-  property:    'Property',
+  property:    'Home equity',
   pensions:    'Pensions',
   investments: 'Investments',
   cash:        'Cash',
@@ -42,7 +48,7 @@ const StackedTooltip = ({ active, payload, label }) => {
   const total = payload.reduce((s, p) => s + (p.value || 0), 0)
   return (
     <div className="bg-card-dark border border-card-border rounded-lg px-3 py-2 text-sm min-w-[160px]">
-      <p className="text-text-muted mb-2">{label}</p>
+      <p className="text-text-muted mb-2">{keyToLabel(label)}</p>
       {[...payload].reverse().map((p) => (
         <div key={p.dataKey} className="flex justify-between gap-4 text-xs mb-0.5">
           <span style={{ color: p.fill }}>{STACK_LABELS[p.dataKey]}</span>
@@ -61,7 +67,7 @@ const CustomTooltip = ({ active, payload, label }) => {
   if (active && payload && payload.length) {
     return (
       <div className="bg-card-dark border border-card-border rounded-lg px-3 py-2 text-sm">
-        <p className="text-text-muted mb-1">{label}</p>
+        <p className="text-text-muted mb-1">{keyToLabel(label)}</p>
         <p className="text-gold font-playfair font-semibold">{fmt(payload[0].value)}</p>
       </div>
     )
@@ -85,29 +91,52 @@ export default function OverviewTab({ wealth, history, onHistoryUpdate }) {
   const [showUpload, setShowUpload] = useState(false)
   if (!wealth || !history) return null
 
-  const { cash, isa, pension, propertyEquity, totalAssets, totalLiabilities, netWorth } =
+  const { cash, isa, pension, share, mortgage, propertyEquity, accessible, lockedUp, netWorth } =
     summariseWealth(wealth)
 
-  const historyData = history.history || []
+  // Placed by date, so that missing months show as a gap in time
+  const historyData = (history.history || [])
+    .map((d) => ({ ...d, time: monthLabelToSortKey(d.month) }))
+    .filter((d) => d.time > 0)
   // Stack by category only if every month has categories. Otherwise months imported
   // as a net worth total alone would disappear next to the monthly snapshots.
   const hasBreakdown = historyData.length > 0 && historyData.every(
     (d) => d.cash != null || d.pensions != null || d.investments != null || d.property != null
   )
-  const latestChange = changeSincePrevious(netWorth, historyData, new Date())
+  const month = wealthMonth(wealth)
+  const current = buildSnapshot(wealth, month)
+  const unsettled = entriesWithoutShare(historyData, wealth.property.primaryResidence)
+  const previous = unsettled.length === 0 ? previousEntry(historyData, month) : null
+  const change = previous ? netWorth - previous.netWorth : 0
+  const changePct = previous?.netWorth ? (change / Math.abs(previous.netWorth)) * 100 : null
+
+  const times = historyData.map((d) => d.time)
+  const timeAxis = {
+    dataKey: 'time',
+    type: 'number',
+    domain: ['dataMin', 'dataMax'],
+    ticks: times.length ? monthTicks(times[0], times[times.length - 1]) : [],
+    tickFormatter: keyToLabel,
+    interval: 0,
+    padding: { left: 20, right: 20 },
+  }
 
   const pieData = [
     { name: 'Cash', value: cash },
     { name: 'ISA', value: isa },
-    { name: 'Property Equity', value: propertyEquity },
+    { name: 'Home equity', value: Math.max(propertyEquity, 0) },
     { name: 'Pension', value: pension },
   ]
 
   const summaryCards = [
-    { label: 'Total Assets', value: fmt(totalAssets), sub: 'All holdings' },
-    { label: 'Liabilities', value: fmt(totalLiabilities), sub: 'Mortgage outstanding', red: true },
-    { label: 'Property Equity', value: fmt(propertyEquity), sub: 'Value minus mortgage' },
-    { label: 'Liquid Cash', value: fmt(cash), sub: 'Current + savings' },
+    { label: 'Accessible', value: fmt(accessible), sub: `Cash ${fmt(cash)} · ISA ${fmt(isa)}` },
+    { label: 'Locked up', value: fmt(lockedUp), sub: 'Pensions and home equity' },
+    {
+      label: 'Home equity',
+      value: fmt(propertyEquity),
+      sub: share < 1 ? `Your ${fmtShare(share)} share, after the mortgage` : 'Value minus mortgage',
+    },
+    { label: 'Mortgage', value: fmt(mortgage), sub: share < 1 ? 'Outstanding, whole home' : 'Outstanding', red: true },
   ]
 
   return (
@@ -118,23 +147,27 @@ export default function OverviewTab({ wealth, history, onHistoryUpdate }) {
           Total Net Worth
         </p>
         <p className="font-playfair text-5xl font-bold text-gold mb-3">{fmt(netWorth)}</p>
-        {latestChange && (
+        {previous && (
           <div
             className={`inline-flex items-center gap-2 text-sm px-3 py-1 rounded-full ${
-              latestChange.change >= 0
+              change >= 0
                 ? 'bg-green-500/10 text-green-400'
                 : 'bg-red-500/10 text-red-400'
             }`}
           >
-            <span>{latestChange.change >= 0 ? '▲' : '▼'}</span>
-            <span>{fmt(Math.abs(latestChange.change))}</span>
+            <span>{change >= 0 ? '▲' : '▼'}</span>
+            <span>{fmt(Math.abs(change))}</span>
             <span className="text-text-muted">
-              {latestChange.pct != null && `(${Math.abs(latestChange.pct).toFixed(1)}%) `}
-              since {latestChange.since}
+              {changePct != null && `(${Math.abs(changePct).toFixed(1)}%) `}
+              since {previous.month}
             </span>
           </div>
         )}
       </div>
+
+      {unsettled.length > 0 && (
+        <HistoryShareNotice count={unsettled.length} onSettled={onHistoryUpdate} />
+      )}
 
       {/* Summary cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
@@ -153,19 +186,21 @@ export default function OverviewTab({ wealth, history, onHistoryUpdate }) {
         ))}
       </div>
 
+      {previous && <ChangeCard previous={previous} current={current} />}
+
       {/* Charts row */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Net worth trend */}
         <div className="card lg:col-span-2">
           <div className="flex items-center justify-between mb-4">
             <p className="text-text-muted text-xs uppercase tracking-widest">
-              Net Worth — {historyData.length} Month Trend
+              Net Worth{historyData.length > 0 && ` since ${historyData[0].month}`}
             </p>
             <button
               onClick={() => setShowUpload(true)}
               className="text-xs text-text-muted hover:text-gold transition-colors flex items-center gap-1"
             >
-              ↑ Upload CSV to show historical net worth
+              ↑ Import earlier months (CSV)
             </button>
           </div>
           <ResponsiveContainer width="100%" height={220}>
@@ -180,7 +215,7 @@ export default function OverviewTab({ wealth, history, onHistoryUpdate }) {
                   ))}
                 </defs>
                 <XAxis
-                  dataKey="month"
+                  {...timeAxis}
                   tick={{ fill: '#8a8070', fontSize: 11 }}
                   axisLine={false}
                   tickLine={false}
@@ -196,7 +231,7 @@ export default function OverviewTab({ wealth, history, onHistoryUpdate }) {
                 {['property', 'pensions', 'investments', 'cash'].map((key) => (
                   <Area
                     key={key}
-                    type="monotone"
+                    type="linear"
                     dataKey={key}
                     stackId="1"
                     stroke={STACK_COLORS[key]}
@@ -214,7 +249,7 @@ export default function OverviewTab({ wealth, history, onHistoryUpdate }) {
                   </linearGradient>
                 </defs>
                 <XAxis
-                  dataKey="month"
+                  {...timeAxis}
                   tick={{ fill: '#8a8070', fontSize: 11 }}
                   axisLine={false}
                   tickLine={false}
@@ -228,7 +263,7 @@ export default function OverviewTab({ wealth, history, onHistoryUpdate }) {
                 />
                 <Tooltip content={<CustomTooltip />} />
                 <Area
-                  type="monotone"
+                  type="linear"
                   dataKey="netWorth"
                   stroke="#c9a84c"
                   strokeWidth={2}

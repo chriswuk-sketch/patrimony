@@ -7,12 +7,11 @@ import { summariseWealth } from '@/lib/netWorth'
 const OverviewTab = dynamic(() => import('@/components/OverviewTab'), { ssr: false })
 const AccountsTab = dynamic(() => import('@/components/AccountsTab'), { ssr: false })
 const PensionTab = dynamic(() => import('@/components/PensionTab'), { ssr: false })
-const BudgetTab = dynamic(() => import('@/components/BudgetTab'), { ssr: false })
 const PropertyTab = dynamic(() => import('@/components/PropertyTab'), { ssr: false })
 const GuideTab = dynamic(() => import('@/components/GuideTab'), { ssr: false })
 const UpdateModal = dynamic(() => import('@/components/UpdateModal'), { ssr: false })
 
-const TABS = ['Overview', 'Accounts', 'Pension', 'Budget', 'Property', 'Guide']
+const TABS = ['Overview', 'Accounts', 'Pension', 'Property', 'Guide']
 
 function fmt(n) {
   return '£' + Math.round(n).toLocaleString('en-GB')
@@ -22,25 +21,21 @@ export default function Home() {
   const [activeTab, setActiveTab] = useState('Overview')
   const [wealth, setWealth] = useState(null)
   const [history, setHistory] = useState(null)
-  const [budget, setBudget] = useState(null)
   const [loading, setLoading] = useState(true)
   const [showModal, setShowModal] = useState(false)
 
   const fetchData = useCallback(async () => {
     try {
-      const [wealthRes, historyRes, budgetRes] = await Promise.all([
+      const [wealthRes, historyRes] = await Promise.all([
         fetch('/api/wealth'),
         fetch('/api/history'),
-        fetch('/api/budget'),
       ])
-      const [wealthData, historyData, budgetData] = await Promise.all([
+      const [wealthData, historyData] = await Promise.all([
         wealthRes.json(),
         historyRes.json(),
-        budgetRes.json(),
       ])
       setWealth(wealthRes.ok ? wealthData : null)
       setHistory(historyRes.ok ? historyData : null)
-      setBudget(budgetData)
     } catch (err) {
       console.error('Failed to load data:', err)
     } finally {
@@ -59,6 +54,7 @@ export default function Home() {
   // A monthly update also records a snapshot on the server, so reload the history
   const handleMonthlySaved = async (updatedWealth) => {
     setWealth(updatedWealth)
+    setActiveTab('Overview')
     try {
       const res = await fetch('/api/history')
       if (!res.ok) throw new Error('History request failed')
@@ -120,11 +116,13 @@ export default function Home() {
             </p>
           </div>
 
-          {/* Net worth pill (desktop) */}
-          <div className="hidden md:block text-center">
-            <p className="text-text-muted text-xs uppercase tracking-widest leading-none">Net Worth</p>
-            <p className="font-playfair text-gold font-bold text-lg leading-tight">{fmt(netWorth)}</p>
-          </div>
+          {/* Net worth pill (desktop). The Overview shows it in large type already. */}
+          {activeTab !== 'Overview' && (
+            <div className="hidden md:block text-center">
+              <p className="text-text-muted text-xs uppercase tracking-widest leading-none">Net Worth</p>
+              <p className="font-playfair text-gold font-bold text-lg leading-tight">{fmt(netWorth)}</p>
+            </div>
+          )}
 
           {/* Right side */}
           <div className="flex items-center gap-3 flex-shrink-0">
@@ -170,10 +168,7 @@ export default function Home() {
           <AccountsTab wealth={wealth} onWealthUpdate={handleSaved} />
         )}
         {activeTab === 'Pension' && (
-          <PensionTab wealth={wealth} />
-        )}
-        {activeTab === 'Budget' && (
-          <BudgetTab budget={budget} onBudgetUpdate={setBudget} />
+          <PensionTab wealth={wealth} onWealthUpdate={handleSaved} />
         )}
         {activeTab === 'Property' && (
           <PropertyTab wealth={wealth} onWealthUpdate={handleSaved} />

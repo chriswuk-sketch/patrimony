@@ -3,6 +3,10 @@
 import { useEffect, useState } from 'react'
 import dynamic from 'next/dynamic'
 import { formatPrice } from '@/lib/prices'
+import { summariseWealth } from '@/lib/netWorth'
+import { fmtShare, hasOwnership } from '@/lib/ownership'
+import { currentPayment } from '@/lib/mortgage'
+import { todayMonth } from '@/lib/months'
 
 const ManageCashModal     = dynamic(() => import('./ManageCashModal'),     { ssr: false })
 const ManageHoldingsModal = dynamic(() => import('./ManageHoldingsModal'), { ssr: false })
@@ -74,7 +78,7 @@ function LivePricePanel({ symbol, priceData, loading }) {
   )
 }
 
-function AssetCard({ title, children, total, totalRed, action }) {
+function AssetCard({ title, children, total, action }) {
   return (
     <div className="card h-full">
       <div className="flex items-center justify-between mb-3">
@@ -84,9 +88,7 @@ function AssetCard({ title, children, total, totalRed, action }) {
       <div className="space-y-0">{children}</div>
       <div className="mt-3 pt-3 border-t border-white/5 flex justify-between items-center">
         <p className="text-xs text-text-muted uppercase tracking-wide">Subtotal</p>
-        <p className={`font-playfair font-bold ${totalRed ? 'text-red-400' : 'text-gold'}`}>
-          {total}
-        </p>
+        <p className="font-playfair font-bold text-gold">{total}</p>
       </div>
     </div>
   )
@@ -158,9 +160,8 @@ export default function AccountsTab({ wealth, onWealthUpdate }) {
   const pensionHoldings = pension.holdings ?? []
   const pensionTotal = pensionHoldings.reduce((s, h) => s + h.value, 0)
 
-  const propertyEquity =
-    property.primaryResidence.estimatedValue - property.primaryResidence.mortgageBalance
-  const liabilitiesTotal = liabilities.mortgage.balance
+  const { share, propertyEquity } = summariseWealth(wealth)
+  const payment = currentPayment(wealth, todayMonth())
 
   const handleSaved = (updated) => {
     onWealthUpdate?.(updated)
@@ -247,7 +248,11 @@ export default function AccountsTab({ wealth, onWealthUpdate }) {
         </AssetCard>
 
         {/* Property */}
-        <AssetCard title="Property" total={fmt(propertyEquity)} action={<ManageButton onClick={() => setShowManageProperty(true)} />}>
+        <AssetCard
+          title="Property & Mortgage"
+          total={fmt(propertyEquity)}
+          action={<ManageButton onClick={() => setShowManageProperty(true)} />}
+        >
           <AccountRow
             color={PROPERTY_COLOR}
             institution={property.primaryResidence.institution || 'Primary Home'}
@@ -258,13 +263,14 @@ export default function AccountsTab({ wealth, onWealthUpdate }) {
             color={MORTGAGE_COLOR}
             institution={liabilities.mortgage.institution || 'Mortgage'}
             value={`-${fmt(liabilities.mortgage.balance)}`}
-            sub="Mortgage outstanding"
+            sub={payment > 0 ? `Mortgage · ${fmt(payment)}/month` : 'Mortgage outstanding'}
             red
           />
-          <div className="mt-2 pt-2 flex justify-between text-xs">
-            <span className="text-text-muted">Equity</span>
-            <span className="text-green-400 font-semibold">{fmt(propertyEquity)}</span>
-          </div>
+          {hasOwnership(property.primaryResidence) && (
+            <p className="mt-2 text-xs text-text-muted">
+              Whole home. The subtotal is your {fmtShare(share)} share of its equity.
+            </p>
+          )}
         </AssetCard>
 
         {/* Pension */}
@@ -309,25 +315,6 @@ export default function AccountsTab({ wealth, onWealthUpdate }) {
             </p>
           </div>
         </AssetCard>
-      </div>
-
-      {/* Liabilities */}
-      <div className="card">
-        <div className="flex items-center justify-between mb-3">
-          <p className="text-text-muted text-xs uppercase tracking-widest">Liabilities</p>
-          <ManageButton onClick={() => setShowManageProperty(true)} />
-        </div>
-        <AccountRow
-          color={MORTGAGE_COLOR}
-          institution={liabilities.mortgage.institution || 'Mortgage'}
-          value={`-${fmt(liabilities.mortgage.balance)}`}
-          sub={`Mortgage · £${liabilities.mortgage.monthlyPayment}/month`}
-          red
-        />
-        <div className="mt-3 pt-3 border-t border-white/5 flex justify-between items-center">
-          <p className="text-xs text-text-muted uppercase tracking-wide">Total Liabilities</p>
-          <p className="font-playfair font-bold text-red-400">{fmt(liabilitiesTotal)}</p>
-        </div>
       </div>
 
       {showManageCash && (

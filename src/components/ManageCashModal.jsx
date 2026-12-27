@@ -69,7 +69,6 @@ export default function ManageCashModal({ accounts, onClose, onSaved }) {
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center p-4 modal-backdrop"
-      onClick={(e) => e.target === e.currentTarget && onClose()}
     >
       <div className="bg-card-dark border border-card-border rounded-2xl w-full max-w-xl max-h-[90vh] flex flex-col">
         {/* Header */}

@@ -8,13 +8,19 @@ const toPence = (n) => Math.round(n * 100) / 100
 // 'kept' means the last saved value stands, and reason says why.
 const kept = (last, reason) => ({ status: 'kept', value: last, last, reason })
 
-export function proposeHolding(holding, quote) {
+// savedUnits is the number of units at the last update, if they have changed since.
+export function proposeHolding(holding, quote, savedUnits) {
   const last = holding.value
   const units = Number(holding.units)
   if (!holding.symbol) return kept(last, 'no-symbol')
   if (!(units > 0)) return kept(last, 'no-units')
-  if (!quote || quote.fallback || !(quote.price > 0)) return kept(last, 'no-price')
-  if (quote.currency !== 'GBP') return { ...kept(last, 'not-gbp'), currency: quote.currency }
+  // Without a price, units bought or sold are valued at the last known one
+  const fallback = (reason) => ({
+    ...kept(last, reason),
+    value: savedUnits > 0 && savedUnits !== units ? toPence(last * units / savedUnits) : last,
+  })
+  if (!quote || quote.fallback || !(quote.price > 0)) return fallback('no-price')
+  if (quote.currency !== 'GBP') return { ...fallback('not-gbp'), currency: quote.currency }
 
   const value = toPence(units * quote.price)
   return {
@@ -48,12 +54,16 @@ export function proposeMortgage(residence, asOfMonth) {
 
 export function symbolsToPrice(wealth) {
   const holdings = [...(wealth?.isa?.holdings ?? []), ...(wealth?.pension?.holdings ?? [])]
-  return [...new Set(holdings.filter((h) => h.symbol && Number(h.units) > 0).map((h) => h.symbol))]
+  return [...new Set(holdings.filter((h) => h.symbol).map((h) => h.symbol))]
 }
 
-export function buildProposals(wealth, quotes, asOfMonth) {
+// unitValues are the units typed in the monthly update, by holding id.
+export function buildProposals(wealth, quotes, asOfMonth, unitValues = {}) {
   const forHoldings = (holdings = []) =>
-    Object.fromEntries(holdings.map((h) => [h.id, proposeHolding(h, quotes[h.symbol])]))
+    Object.fromEntries(holdings.map((h) => [
+      h.id,
+      proposeHolding({ ...h, units: unitValues[h.id] ?? h.units }, quotes[h.symbol], Number(h.units)),
+    ]))
   return {
     isa: forHoldings(wealth.isa?.holdings),
     pension: forHoldings(wealth.pension?.holdings),

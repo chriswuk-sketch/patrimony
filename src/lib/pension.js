@@ -19,3 +19,12 @@ export function projectPension({ currentPot, currentAge, retireAge, growthRate, 
   }
   return data
 }
+
+// The saved age plus the full years since it was set. Null if none was saved.
+export function ageNow(projection, now) {
+  if (!projection?.currentAge) return null
+  const set = projection.ageSetOn?.split('-').map(Number)
+  if (!set) return projection.currentAge
+  const passed = now.getMonth() + 1 > set[1] || (now.getMonth() + 1 === set[1] && now.getDate() >= set[2])
+  return projection.currentAge + Math.max(now.getFullYear() - set[0] - (passed ? 0 : 1), 0)
+}

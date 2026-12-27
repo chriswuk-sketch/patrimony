@@ -9,7 +9,8 @@ const fmt = (n) => '£' + Math.round(n).toLocaleString('en-GB')
 
 // Property value input for the monthly update, with the Land Registry estimate beside it.
 // The estimate is filled in only if the saved value was itself an accepted estimate;
-// a figure the person entered is never replaced unless they ask.
+// a figure the person entered is never replaced unless they ask. onChange's third
+// argument is true when the person made the change.
 export default function PropertyValueField({ residence, value, estimateMonth, onChange }) {
   const [estimate, setEstimate] = useState(null)
   const [status, setStatus] = useState('idle')
@@ -38,17 +39,17 @@ export default function PropertyValueField({ residence, value, estimateMonth, on
 
   const handleInput = (e) => {
     edited.current = true
-    onChange(e.target.value === '' ? '' : Number(e.target.value), undefined)
+    onChange(e.target.value === '' ? '' : Number(e.target.value), undefined, true)
   }
 
   const useEstimate = () => {
     edited.current = true
-    onChange(estimate.value, estimate.month)
+    onChange(estimate.value, estimate.month, true)
   }
 
   return (
     <div>
-      <label className="label" htmlFor="propertyValue">Property Value</label>
+      <label className="label" htmlFor="propertyValue">Property Value (whole home)</label>
       <div className="relative">
         <span className="absolute left-3 top-1/2 -translate-y-1/2 text-text-muted text-sm">£</span>
         <input
