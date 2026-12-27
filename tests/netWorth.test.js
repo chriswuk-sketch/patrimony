@@ -17,6 +17,7 @@ test('net worth is all assets minus the mortgage', () => {
     share: 1,
     homeValue: 350000,
     mortgage: 200000,
+    mortgageEstimated: false,
     propertyEquity: 150000,
     accessible: 73000,
     lockedUp: 200000,
@@ -62,4 +63,33 @@ test('changes are measured from the last month before the saved figures', () => 
   assert.equal(wealthMonth({ lastUpdated: '2026-12-27' }), '2026-12')
   assert.equal(previousEntry(history, '2026-10'), null)
   assert.equal(previousEntry([], '2026-12'), null)
+})
+
+test('a mortgage balance that was never entered is not read as paid off', () => {
+  const wealth = example()
+  const residence = wealth.property.primaryResidence
+  residence.ownership = { myDeposit: 20000 }
+  wealth.lastUpdated = '2019-06-30' // the month of purchase: nothing repaid yet
+  for (const missing of [0, '', null, undefined]) {
+    residence.mortgageBalance = missing
+    wealth.liabilities.mortgage.balance = missing
+    const s = summariseWealth(wealth)
+    assert.ok(Math.abs(s.mortgage - 240000) < 1e-6)
+    assert.equal(s.mortgageEstimated, true)
+    assert.ok(Math.abs(s.share - 1 / 3) < 1e-9)
+  }
+  residence.interestRate = null // no schedule: the whole loan still counts
+  assert.equal(summariseWealth(wealth).mortgage, 240000)
+  residence.mortgageBalance = 210000 // saved in one of the two places only
+  assert.equal(summariseWealth(wealth).mortgage, 210000)
+})
+
+test('a home without a mortgage, or past the end of its term, owes nothing', () => {
+  const wealth = example()
+  const residence = wealth.property.primaryResidence
+  residence.mortgageBalance = wealth.liabilities.mortgage.balance = 0
+  wealth.lastUpdated = '2050-01-01'
+  assert.equal(summariseWealth(wealth).mortgage, 0)
+  residence.deposit = null
+  assert.equal(summariseWealth(wealth).mortgage, 0)
 })

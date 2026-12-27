@@ -6,7 +6,7 @@ const fmt = (n) => (n < 0 ? '−£' : '£') + Math.round(Math.abs(n)).toLocaleSt
 // What part of the home counts towards net worth.
 export default function OwnershipCard({ wealth, onEdit }) {
   const residence = wealth.property.primaryResidence
-  const { share, homeValue, mortgage, propertyEquity } = summariseWealth(wealth)
+  const { share, homeValue, mortgage, mortgageEstimated, propertyEquity } = summariseWealth(wealth)
 
   if (!hasOwnership(residence)) {
     return (
@@ -40,6 +40,12 @@ export default function OwnershipCard({ wealth, onEdit }) {
         {fmtShare(ownershipShare(residence, residence.purchasePrice))} at purchase to{' '}
         {fmtShare(ownershipShare(residence, 0))} when the mortgage is paid off.
       </p>
+      {mortgageEstimated && (
+        <p className="text-text-muted text-xs mt-2">
+          No mortgage balance is saved yet, so this uses {fmt(mortgage)} from the repayment schedule. Your next monthly
+          update saves it.
+        </p>
+      )}
     </div>
   )
 }

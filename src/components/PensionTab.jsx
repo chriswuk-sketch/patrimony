@@ -275,7 +275,7 @@ export default function PensionTab({ wealth, onWealthUpdate }) {
           </div>
         </div>
         <ResponsiveContainer width="100%" height={260}>
-          <AreaChart data={chartData} margin={{ top: 5, right: 5, left: 0, bottom: 0 }}>
+          <AreaChart data={chartData} margin={{ top: 5, right: 12, left: 0, bottom: 0 }}>
             <defs>
               <linearGradient id="pensionGrad" x1="0" y1="0" x2="0" y2="1">
                 <stop offset="5%"  stopColor="#c9a84c" stopOpacity={0.3} />
@@ -291,7 +291,8 @@ export default function PensionTab({ wealth, onWealthUpdate }) {
               tick={{ fill: '#8a8070', fontSize: 11 }}
               axisLine={false}
               tickLine={false}
-              label={{ value: 'Age', position: 'insideBottom', offset: -2, fill: '#8a8070', fontSize: 11 }}
+              height={42}
+              label={{ value: 'Age', position: 'insideBottom', offset: 4, fill: '#8a8070', fontSize: 11 }}
             />
             <YAxis
               tick={{ fill: '#8a8070', fontSize: 11 }}
@@ -312,7 +313,7 @@ export default function PensionTab({ wealth, onWealthUpdate }) {
                     value: `£${m >= 1000000 ? '1m' : m / 1000 + 'k'}`,
                     fill: '#c9a84c55',
                     fontSize: 10,
-                    position: 'right',
+                    position: 'insideBottomRight',
                   }}
                 />
               ) : null

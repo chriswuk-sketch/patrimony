@@ -5,7 +5,7 @@ import PropertyValueField from './PropertyValueField'
 import ProposalNote from './ProposalNote'
 import { useQuotes } from './useQuotes'
 import { buildProposals } from '@/lib/proposals'
-import { summariseWealth } from '@/lib/netWorth'
+import { outstandingMortgage, summariseWealth } from '@/lib/netWorth'
 import { fmtMonth, todayMonth } from '@/lib/months'
 
 const fmt = (n) => (n < 0 ? '−£' : '£') + Math.round(Math.abs(n)).toLocaleString('en-GB')
@@ -80,6 +80,7 @@ const accountName = (a) => [a.institution, a.type].filter(Boolean).join(' — ')
 
 export default function UpdateModal({ onClose, onSaved, wealth }) {
   const residence = wealth.property.primaryResidence
+  const lastMortgage = outstandingMortgage(wealth).balance
   const holdings = useMemo(
     () => [
       ...wealth.isa.holdings.map((h) => ({ ...h, group: 'isa' })),
@@ -122,7 +123,7 @@ export default function UpdateModal({ onClose, onSaved, wealth }) {
   const cashValue = (a) => cash[a.id] ?? a.value
   const unitValue = (h) => units[h.id] ?? h.units
   const holdingValue = (h) => typedValues[h.id] ?? proposals?.[h.group][h.id].value ?? h.value
-  const mortgage = typedMortgage ?? proposals?.mortgage.value ?? residence.mortgageBalance
+  const mortgage = typedMortgage ?? proposals?.mortgage.value ?? lastMortgage
 
   const withValues = (items, valueOf) => items.map((item) => ({ ...item, value: valueOf(item) }))
   const before = summariseWealth(wealth).netWorth
@@ -131,7 +132,7 @@ export default function UpdateModal({ onClose, onSaved, wealth }) {
     cash: { accounts: withValues(wealth.cash.accounts, cashValue) },
     isa: { holdings: withValues(wealth.isa.holdings, (h) => holdingValue({ ...h, group: 'isa' })) },
     pension: { holdings: withValues(wealth.pension.holdings, (h) => holdingValue({ ...h, group: 'pension' })) },
-    property: { primaryResidence: { ...residence, estimatedValue: property.value } },
+    property: { primaryResidence: { ...residence, estimatedValue: property.value, mortgageBalance: mortgage } },
     liabilities: { mortgage: { ...wealth.liabilities.mortgage, balance: mortgage } },
   }).netWorth
   const complete = ![
@@ -287,7 +288,7 @@ export default function UpdateModal({ onClose, onSaved, wealth }) {
               <CalculatedRow
                 label="Mortgage balance"
                 value={mortgage}
-                last={residence.mortgageBalance}
+                last={lastMortgage}
                 needsCheck={needsCheck(proposals?.mortgage)}
               >
                 <NumberField

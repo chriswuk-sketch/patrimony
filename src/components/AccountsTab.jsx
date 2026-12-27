@@ -160,7 +160,7 @@ export default function AccountsTab({ wealth, onWealthUpdate }) {
   const pensionHoldings = pension.holdings ?? []
   const pensionTotal = pensionHoldings.reduce((s, h) => s + h.value, 0)
 
-  const { share, propertyEquity } = summariseWealth(wealth)
+  const { share, mortgage, propertyEquity } = summariseWealth(wealth)
   const payment = currentPayment(wealth, todayMonth())
 
   const handleSaved = (updated) => {
@@ -262,7 +262,7 @@ export default function AccountsTab({ wealth, onWealthUpdate }) {
           <AccountRow
             color={MORTGAGE_COLOR}
             institution={liabilities.mortgage.institution || 'Mortgage'}
-            value={`-${fmt(liabilities.mortgage.balance)}`}
+            value={`-${fmt(mortgage)}`}
             sub={payment > 0 ? `Mortgage · ${fmt(payment)}/month` : 'Mortgage outstanding'}
             red
           />
@@ -346,6 +346,7 @@ export default function AccountsTab({ wealth, onWealthUpdate }) {
         <ManagePropertyModal
           property={property}
           liabilities={liabilities}
+          lastUpdated={wealth.lastUpdated}
           onClose={() => setShowManageProperty(false)}
           onSaved={(updated) => { handleSaved(updated); setShowManageProperty(false) }}
         />

@@ -3,9 +3,10 @@
 import { useState } from 'react'
 import { withPropertyValue } from '@/lib/propertyEstimate'
 import { mortgageSchedule } from '@/lib/mortgage'
+import { outstandingMortgage } from '@/lib/netWorth'
 import { todayMonth } from '@/lib/months'
 
-export default function ManagePropertyModal({ property, liabilities, onClose, onSaved }) {
+export default function ManagePropertyModal({ property, liabilities, lastUpdated, onClose, onSaved }) {
   const residence = property.primaryResidence
   const mortgage  = liabilities.mortgage
 
@@ -13,7 +14,9 @@ export default function ManagePropertyModal({ property, liabilities, onClose, on
   const [propAddress,     setPropAddress]     = useState(residence.address ?? '')
   const [propValue,       setPropValue]       = useState(residence.estimatedValue ?? 0)
   const [mortInstitution, setMortInstitution] = useState(mortgage.institution ?? '')
-  const [mortBalance,     setMortBalance]     = useState(mortgage.balance ?? 0)
+  const [mortBalance,     setMortBalance]     = useState(
+    Math.round(outstandingMortgage({ property, liabilities, lastUpdated }).balance * 100) / 100
+  )
   const [mortMonthly,     setMortMonthly]     = useState(mortgage.monthlyPayment ?? 0)
   const [saving,  setSaving]  = useState(false)
   const [error,   setError]   = useState('')
