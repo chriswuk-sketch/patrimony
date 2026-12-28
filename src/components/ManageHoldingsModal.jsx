@@ -10,11 +10,11 @@ function generateId() {
 }
 
 // Inline price-test badge
-function PriceBadge({ status, price, currency }) {
+function PriceBadge({ status, price, currency, resolvedSymbol }) {
   if (status === 'loading') return <span className="text-xs text-text-muted animate-pulse">Fetching…</span>
   if (status === 'ok') return (
     <span className="text-xs text-green-400 font-mono">
-      {formatPrice(price, currency)} ✓
+      {formatPrice(price, currency)} ✓{resolvedSymbol && ` (${resolvedSymbol})`}
     </span>
   )
   if (status === 'error') return <span className="text-xs text-red-400">Not found</span>
@@ -76,7 +76,7 @@ export default function ManageHoldingsModal({ holdings, type, title, onClose, on
         setRows((prev) =>
           prev.map((r) =>
             r.id === id
-              ? { ...r, _priceStatus: 'ok', _priceValue: data.price, _priceCurrency: data.currency }
+              ? { ...r, _priceStatus: 'ok', _priceValue: data.price, _priceCurrency: data.currency, _priceSymbol: data.resolvedSymbol }
               : r
           )
         )
@@ -90,7 +90,7 @@ export default function ManageHoldingsModal({ holdings, type, title, onClose, on
     setSaving(true)
     setError('')
     try {
-      const holdingsPayload = rows.map(({ _hasUnits, _priceStatus, _priceValue, _priceCurrency, ...rest }) => ({
+      const holdingsPayload = rows.map(({ _hasUnits, _priceStatus, _priceValue, _priceCurrency, _priceSymbol, ...rest }) => ({
         ...rest,
         symbol: rest.symbol?.trim() || null,
         units: _hasUnits ? (Number(rest.units) || 0) : null,
@@ -215,7 +215,7 @@ export default function ManageHoldingsModal({ holdings, type, title, onClose, on
                   </div>
                   {row._priceStatus && (
                     <div className="mt-1.5">
-                      <PriceBadge status={row._priceStatus} price={row._priceValue} currency={row._priceCurrency} />
+                      <PriceBadge status={row._priceStatus} price={row._priceValue} currency={row._priceCurrency} resolvedSymbol={row._priceSymbol} />
                     </div>
                   )}
                 </div>

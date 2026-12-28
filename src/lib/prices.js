@@ -2,6 +2,17 @@
 // pence as "GBp" (other sources use "GBX"), so the check is case-sensitive.
 const MINOR_UNITS = { GBp: 'GBP', GBX: 'GBP', ZAc: 'ZAR', ILA: 'ILS' }
 
+// Yahoo Finance marks London listings with ".L", but brokers and fund pages show the
+// ticker without it. A ticker with no exchange is tried as typed, then in London.
+export function tickersToTry(ticker) {
+  return /^[A-Z0-9]+$/i.test(ticker) ? [ticker, `${ticker}.L`] : [ticker]
+}
+
+// Yahoo Finance lists some tickers without a price and gives 0 for them.
+export function hasPrice(meta) {
+  return Number.isFinite(meta?.regularMarketPrice) && meta.regularMarketPrice > 0
+}
+
 export function toMajorUnits(price, currency) {
   const major = MINOR_UNITS[currency]
   return major ? { price: price / 100, currency: major } : { price, currency }
