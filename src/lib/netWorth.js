@@ -52,6 +52,18 @@ export function summariseWealth(wealth) {
   }
 }
 
+// Net wealth in three parts, each with its fraction of the whole. Equities are the
+// investments and pensions together. A part that is empty or negative has no slice.
+export function wealthBreakdown({ cash, isa, pension, propertyEquity }) {
+  const parts = [
+    { key: 'cash', name: 'Cash', value: cash },
+    { key: 'housing', name: 'Housing', value: propertyEquity },
+    { key: 'equities', name: 'Equities', value: isa + pension },
+  ].filter((p) => p.value > 0)
+  const total = parts.reduce((s, p) => s + p.value, 0)
+  return parts.map((p) => ({ ...p, part: p.value / total }))
+}
+
 // The latest history entry from before the given 'YYYY-MM' month, or null.
 export function previousEntry(history, month) {
   const [y, m] = month.split('-').map(Number)
