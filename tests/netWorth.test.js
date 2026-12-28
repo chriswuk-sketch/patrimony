@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { previousEntry, summariseWealth, wealthMonth } from '../src/lib/netWorth.js'
+import { previousEntry, summariseWealth, wealthBreakdown, wealthMonth } from '../src/lib/netWorth.js'
 
 const example = () => {
   const wealth = JSON.parse(readFileSync(new URL('../data/wealth.example.json', import.meta.url), 'utf8'))
@@ -92,4 +92,19 @@ test('a home without a mortgage, or past the end of its term, owes nothing', () 
   assert.equal(summariseWealth(wealth).mortgage, 0)
   residence.deposit = null
   assert.equal(summariseWealth(wealth).mortgage, 0)
+})
+
+test('the breakdown puts investments and pensions together and adds up to net worth', () => {
+  const summary = summariseWealth(example())
+  const parts = wealthBreakdown(summary)
+  assert.deepEqual(parts.map((p) => [p.name, p.value]), [
+    ['Cash', 28000], ['Housing', 150000], ['Equities', 95000],
+  ])
+  assert.equal(parts.reduce((s, p) => s + p.value, 0), summary.netWorth)
+  assert.ok(Math.abs(parts.reduce((s, p) => s + p.part, 0) - 1) < 1e-9)
+})
+
+test('the breakdown leaves out empty and negative parts', () => {
+  const parts = wealthBreakdown({ cash: 0, isa: 100, pension: 0, propertyEquity: -50 })
+  assert.deepEqual(parts, [{ key: 'equities', name: 'Equities', value: 100, part: 1 }])
 })

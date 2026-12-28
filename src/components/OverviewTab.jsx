@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import dynamic from 'next/dynamic'
-import { previousEntry, summariseWealth, wealthMonth } from '@/lib/netWorth'
+import { previousEntry, summariseWealth, wealthBreakdown, wealthMonth } from '@/lib/netWorth'
 import { buildSnapshot } from '@/lib/snapshot'
 import { entriesWithoutShare } from '@/lib/historyShare'
 import { fmtShare } from '@/lib/ownership'
@@ -23,14 +23,11 @@ import {
   PieChart,
   Pie,
   Cell,
-  Legend,
 } from 'recharts'
 
 const HistoryUploadModal = dynamic(() => import('./HistoryUploadModal'), { ssr: false })
 
 const fmt = (n) => (n < 0 ? '−£' : '£') + Math.round(Math.abs(n)).toLocaleString('en-GB')
-
-const COLORS = ['#c9a84c', '#4c8ec9', '#4cc97a', '#c94c4c', '#9b4cc9']
 
 const STACK_COLORS = {
   property:    '#4cc97a',
@@ -45,6 +42,15 @@ const STACK_LABELS = {
   investments: 'Investments',
   cash:        'Cash',
 }
+
+// Same colours as the net worth chart. Equities covers its investments and pensions.
+const BREAKDOWN_COLORS = {
+  cash:     STACK_COLORS.cash,
+  housing:  STACK_COLORS.property,
+  equities: STACK_COLORS.investments,
+}
+
+const fmtPct = (part) => (part > 0 && part < 0.005 ? '<1%' : `${Math.round(part * 100)}%`)
 
 const StackedTooltip = ({ active, payload, label }) => {
   if (!active || !payload || !payload.length) return null
@@ -83,11 +89,24 @@ const PieTooltip = ({ active, payload }) => {
     return (
       <div className="bg-card-dark border border-card-border rounded-lg px-3 py-2 text-sm">
         <p className="text-text-muted">{payload[0].name}</p>
-        <p className="text-gold font-playfair font-semibold">{fmt(payload[0].value)}</p>
+        <p className="text-gold font-playfair font-semibold">
+          {fmt(payload[0].value)} ({fmtPct(payload[0].payload.part)})
+        </p>
       </div>
     )
   }
   return null
+}
+
+// Name and percentage at the end of the line that leads out of each slice
+const BreakdownLabel = ({ x, y, textAnchor, name, part }) => {
+  const textX = textAnchor === 'end' ? x - 5 : x + 5
+  return (
+    <text y={y} textAnchor={textAnchor} fontSize={12}>
+      <tspan x={textX} dy="-0.2em" fill="#8a8070">{name}</tspan>
+      <tspan x={textX} dy="1.2em" fill="#e8e2d9" fontWeight={600}>{fmtPct(part)}</tspan>
+    </text>
+  )
 }
 
 export default function OverviewTab({
@@ -133,12 +152,7 @@ export default function OverviewTab({
     padding: { left: 20, right: 20 },
   }
 
-  const pieData = [
-    { name: 'Cash', value: cash },
-    { name: 'ISA', value: isa },
-    { name: 'Home equity', value: Math.max(propertyEquity, 0) },
-    { name: 'Pension', value: pension },
-  ]
+  const breakdown = wealthBreakdown({ cash, isa, pension, propertyEquity })
 
   const summaryCards = [
     { label: 'Accessible', value: fmt(accessible), sub: `Cash ${fmt(cash)} · ISA ${fmt(isa)}` },
@@ -306,28 +320,29 @@ export default function OverviewTab({
           <ResponsiveContainer width="100%" height={220}>
             <PieChart>
               <Pie
-                data={pieData}
+                data={breakdown}
                 cx="50%"
-                cy="45%"
-                innerRadius={55}
-                outerRadius={85}
+                cy="50%"
+                innerRadius={46}
+                outerRadius={70}
                 paddingAngle={3}
                 dataKey="value"
+                label={BreakdownLabel}
+                labelLine={{ strokeWidth: 1 }}
+                isAnimationActive={false}
               >
-                {pieData.map((entry, index) => (
-                  <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                {breakdown.map(({ key }) => (
+                  <Cell key={key} fill={BREAKDOWN_COLORS[key]} stroke="none" />
                 ))}
               </Pie>
               <Tooltip content={<PieTooltip />} />
-              <Legend
-                formatter={(value) => (
-                  <span style={{ color: '#8a8070', fontSize: 11 }}>{value}</span>
-                )}
-                iconType="circle"
-                iconSize={8}
-              />
             </PieChart>
           </ResponsiveContainer>
+          {propertyEquity < 0 && (
+            <p className="text-text-muted text-xs mt-2">
+              Housing is left out because you owe more on the mortgage than the home is worth.
+            </p>
+          )}
         </div>
       </div>
 

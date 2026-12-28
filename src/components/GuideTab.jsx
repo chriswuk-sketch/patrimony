@@ -67,7 +67,7 @@ const MONTHLY_STEPS = [
 ]
 
 const TABS = [
-  ['Overview', 'Your net worth, what changed since the last earlier month and why, your ISA and pension allowances, and the trend. Accessible is cash and ISA; locked up is pensions and home equity. Switch between Nominal and Inflation-adjusted here, and import older months from a CSV file.'],
+  ['Overview', 'Your net worth, what changed since the last earlier month and why, your ISA and pension allowances, the trend, and a breakdown into cash, housing and equities. Housing is your share of the home after the mortgage; equities are your investments and pensions together. Accessible is cash and ISA; locked up is pensions and home equity. Switch between Nominal and Inflation-adjusted here, and import older months from a CSV file.'],
   ['Accounts', 'Every account and holding, with live fund prices. Changes under Manage count towards net worth at once, but reach the chart only with the next monthly update.'],
   ['Pension', 'A projection of your pension pot to retirement. Your slider settings are saved.'],
   ['Property', 'The Land Registry estimate, a 12-month projection, your equity and your share of it. Choose whether the estimate or your own figure counts towards net worth.'],
