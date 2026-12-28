@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { hasPrice, tickersToTry, toMajorUnits } from '@/lib/prices'
+import { fundSearchUrl, parseFundSearch } from '@/lib/scottishWidows'
 
 const HEADERS = {
   'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
@@ -45,6 +46,16 @@ async function findPrice(tickers) {
   throw new Error('No price returned')
 }
 
+async function fetchScottishWidowsFund(isin) {
+  const res = await fetch(fundSearchUrl(isin), {
+    headers: HEADERS,
+    signal: AbortSignal.timeout(TIMEOUT_MS),
+    cache: 'no-store',
+  })
+  if (!res.ok) throw new Error(`Scottish Widows returned ${res.status}`)
+  return parseFundSearch(await res.json())
+}
+
 export async function GET(request) {
   const { searchParams } = new URL(request.url)
   const symbol = searchParams.get('symbol')?.trim() || 'VWRP.L'
@@ -55,8 +66,19 @@ export async function GET(request) {
     // If input looks like an ISIN, resolve it to a Yahoo Finance ticker first
     if (ISIN_RE.test(symbol)) {
       const resolved = await resolveIsinToTicker(symbol)
-      // If resolution fails, try the ISIN directly (will likely fail, caught below)
-      tickers = [resolved ?? symbol]
+      if (!resolved) {
+        const fund = await fetchScottishWidowsFund(symbol)
+        if (!fund) throw new Error('No price returned')
+        return NextResponse.json({
+          symbol,
+          resolvedSymbol: null,
+          fundName: fund.name,           // shown by Test price, as similar funds have similar names
+          ...toMajorUnits(fund.price, fund.currency),
+          timestamp: fund.timestamp,
+          shortName: fund.name,
+        })
+      }
+      tickers = [resolved]
     }
 
     const { ticker, meta } = await findPrice(tickers)

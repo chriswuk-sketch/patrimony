@@ -10,7 +10,7 @@ A personal wealth dashboard built with Next.js. Track your net worth, investment
 
 - **Overview** — Net worth, what changed since the last earlier month and why (money paid in, market movement, home value, mortgage repaid), accessible versus locked-up wealth, and a stacked area chart. Switch between nominal and inflation-adjusted figures (ONS CPIH). Each monthly update adds that month's snapshot (saving again in the same month replaces it), and you can import earlier history via CSV.
 - **Tax-year allowances** — How much of your ISA and pension allowances you have used, what is left before 5 April, and unused pension allowance from earlier years. You enter the totals paid in; tax relief on payments from your bank account is added for you.
-- **Accounts** — Cash, ISA, and pension holdings with live prices pulled from Yahoo Finance.
+- **Accounts** — Cash, ISA, and pension holdings with live prices pulled from Yahoo Finance, or from Scottish Widows for its pension funds.
 - **Monthly update** — Type in your savings and the fund units you hold. ISA and pension values (units × live price) and the mortgage balance (from the repayment schedule) are worked out for you to check, and the form shows net worth before and after. The property value is filled in from the Land Registry estimate if you have chosen to use it; otherwise your last figure stays. If a value can't be calculated, the last one is kept and the form says why.
 - **Pension** — Project your pension pot to retirement with contribution modelling, year-on-year growth assumptions, and real-value (inflation-adjusted) output. Your settings are saved.
 - **Property** — Estimate your property's current value using the UK Land Registry House Price Index, with a 12-month projection and full equity breakdown (capital repaid vs. price appreciation). Choose whether that estimate or your own figure counts towards net worth; once you use the estimate, each monthly update fills in the latest one for you to confirm. If you own the home with someone else, enter your part of the deposit and only your share of the equity counts.
@@ -74,9 +74,10 @@ Backups need [Google Drive for desktop](https://www.google.com/drive/download/),
 - To restore, open **Backups** at the bottom of the page. The current files are first copied to `data/before-restore-<date>_<time>`. On a new computer, the app offers this when it finds no data.
 
 ## Data & Privacy
-All data is stored in the /data folder on your own machine. These files are excluded from git via .gitignore and will never be committed or pushed to GitHub. The app makes three external network requests:
+All data is stored in the /data folder on your own machine. These files are excluded from git via .gitignore and will never be committed or pushed to GitHub. The app makes four external network requests:
 
 Yahoo Finance — to fetch live prices for holdings you configure (optional)
+Scottish Widows' fund price service — to look up an ISIN that Yahoo Finance doesn't know (optional)
 Land Registry HPI SPARQL endpoint — to fetch house price index data for your local authority (optional, Property tab only)
 
 Office for National Statistics — to fetch the CPIH price index, only when you switch to inflation-adjusted figures
@@ -94,4 +95,5 @@ If you turn on backups, copies of your data also go to the folder you choose. No
 - Holdings priced in a currency other than pounds are not converted. An ISIN can resolve to a dollar listing (IE00BK5BQT80 gives VWRA.L), so enter the ticker of the pound listing (VWRP.L) instead.
 - ISA and pension limits are stored by tax year in `src/lib/allowances.js`. Add the new year each spring; until then the app uses the latest known limits and says so.
 - Live prices require a valid ticker symbol (e.g. VWRP.L) or ISIN resolvable via Yahoo Finance. A ticker without an exchange is tried as typed, then in London (VWRP becomes VWRP.L).
+- Scottish Widows pension funds are priced by ISIN from the service behind the provider's [price page](https://www.scottishwidows.co.uk/funds.html), usually the previous working day's price. It is not a documented API and may stop working; the update then keeps the last value and says so. The code is in `src/lib/scottishWidows.js`.
 
