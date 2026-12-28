@@ -18,7 +18,8 @@ const FIRST_SETUP = [
   <>
     For each fund, enter the ticker or ISIN and the units you hold. The monthly update needs both to calculate
     a value. Use the ticker of the pound listing, such as VWRP. <Ui>Test price</Ui> shows the price it finds, and
-    the London listing it used (VWRP.L) if you left out the .L.
+    the London listing it used (VWRP.L) if you left out the .L. For a Scottish Widows pension fund, enter the
+    ISIN from its factsheet and check that <Ui>Test price</Ui> names your exact fund and series, such as CS8.
   </>,
   <>
     On <Ui>Property</Ui>, press <Ui>Set up property tracking</Ui> (<Ui>⚙ Settings</Ui> once it is set up) and
