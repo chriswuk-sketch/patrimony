@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { toMajorUnits } from '@/lib/prices'
+import { hasPrice, tickersToTry, toMajorUnits } from '@/lib/prices'
 
 const HEADERS = {
   'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
@@ -21,6 +21,7 @@ async function resolveIsinToTicker(isin) {
   return match?.symbol ?? null
 }
 
+// Returns null when Yahoo Finance has no price for the ticker, and throws when it can't be reached.
 async function fetchChartPrice(ticker) {
   const url = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(ticker)}?interval=1d&range=1d`
   const res = await fetch(url, {
@@ -29,33 +30,36 @@ async function fetchChartPrice(ticker) {
     // Next's revalidate serves the old response first, so a monthly visit would get last month's price
     cache: 'no-store',
   })
+  if (res.status === 404) return null
   if (!res.ok) throw new Error(`Yahoo Finance returned ${res.status}`)
   const data = await res.json()
-  const result = data?.chart?.result?.[0]
-  if (!result) throw new Error('No data returned')
-  return result.meta
+  const meta = data?.chart?.result?.[0]?.meta
+  return hasPrice(meta) ? meta : null
+}
+
+async function findPrice(tickers) {
+  for (const ticker of tickers) {
+    const meta = await fetchChartPrice(ticker)
+    if (meta) return { ticker, meta }
+  }
+  throw new Error('No price returned')
 }
 
 export async function GET(request) {
   const { searchParams } = new URL(request.url)
-  const symbol = searchParams.get('symbol') || 'VWRP.L'
+  const symbol = searchParams.get('symbol')?.trim() || 'VWRP.L'
 
   try {
-    let ticker = symbol
-    let resolvedSymbol = null
+    let tickers = tickersToTry(symbol)
 
     // If input looks like an ISIN, resolve it to a Yahoo Finance ticker first
-    if (ISIN_RE.test(symbol.trim())) {
-      const resolved = await resolveIsinToTicker(symbol.trim())
-      if (resolved) {
-        ticker = resolved
-        resolvedSymbol = resolved
-      }
-      // If resolution fails, fall through and try the ISIN directly (will likely fail, caught below)
+    if (ISIN_RE.test(symbol)) {
+      const resolved = await resolveIsinToTicker(symbol)
+      // If resolution fails, try the ISIN directly (will likely fail, caught below)
+      tickers = [resolved ?? symbol]
     }
 
-    const meta = await fetchChartPrice(ticker)
-    if (!Number.isFinite(meta.regularMarketPrice)) throw new Error('No price returned')
+    const { ticker, meta } = await findPrice(tickers)
     const { price, currency } = toMajorUnits(meta.regularMarketPrice, meta.currency)
 
     const timestamp = meta.regularMarketTime
@@ -64,7 +68,7 @@ export async function GET(request) {
 
     return NextResponse.json({
       symbol,                          // original input (ISIN or ticker)
-      resolvedSymbol,                  // Yahoo ticker used (null if input was already a ticker)
+      resolvedSymbol: ticker === symbol ? null : ticker, // Yahoo ticker used, when it differs from the input
       price,                           // in whole currency units: pence are already converted to pounds
       currency,
       timestamp,

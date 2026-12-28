@@ -17,7 +17,8 @@ const FIRST_SETUP = [
   </>,
   <>
     For each fund, enter the ticker or ISIN and the units you hold. The monthly update needs both to calculate
-    a value. Use the ticker of the pound listing, such as VWRP.L.
+    a value. Use the ticker of the pound listing, such as VWRP. <Ui>Test price</Ui> shows the price it finds, and
+    the London listing it used (VWRP.L) if you left out the .L.
   </>,
   <>
     On <Ui>Property</Ui>, press <Ui>Set up property tracking</Ui> (<Ui>⚙ Settings</Ui> once it is set up) and

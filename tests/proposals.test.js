@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { formatPrice, toMajorUnits } from '../src/lib/prices.js'
+import { formatPrice, hasPrice, tickersToTry, toMajorUnits } from '../src/lib/prices.js'
 import { buildProposals, proposeHolding, proposeMortgage, symbolsToPrice } from '../src/lib/proposals.js'
 
 const holding = { id: 'a', symbol: 'TEST.L', units: 100.5, value: 10000 }
@@ -15,6 +15,19 @@ test('pence become pounds, and pounds and dollars are left alone', () => {
   assert.deepEqual(toMajorUnits(10123, 'GBX'), { price: 101.23, currency: 'GBP' })
   assert.deepEqual(toMajorUnits(101.23, 'GBP'), { price: 101.23, currency: 'GBP' })
   assert.deepEqual(toMajorUnits(101.23, 'USD'), { price: 101.23, currency: 'USD' })
+})
+
+test('a ticker without an exchange is also tried in London', () => {
+  assert.deepEqual(tickersToTry('VWRP'), ['VWRP', 'VWRP.L'])
+  assert.deepEqual(tickersToTry('VWRP.L'), ['VWRP.L'])
+  assert.deepEqual(tickersToTry('VUSA.AS'), ['VUSA.AS'])
+})
+
+test('a missing or zero price is not a price', () => {
+  assert.equal(hasPrice({ regularMarketPrice: 101.23 }), true)
+  assert.equal(hasPrice({ regularMarketPrice: 0 }), false)
+  assert.equal(hasPrice({}), false)
+  assert.equal(hasPrice(undefined), false)
 })
 
 test('only pounds are shown with a pound sign', () => {

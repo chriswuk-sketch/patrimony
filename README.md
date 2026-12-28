@@ -93,5 +93,5 @@ If you turn on backups, copies of your data also go to the folder you choose. No
 - Contributions are the change in units at the average of the two months' prices, so the split between money paid in and market movement is only as good as the units you enter.
 - Holdings priced in a currency other than pounds are not converted. An ISIN can resolve to a dollar listing (IE00BK5BQT80 gives VWRA.L), so enter the ticker of the pound listing (VWRP.L) instead.
 - ISA and pension limits are stored by tax year in `src/lib/allowances.js`. Add the new year each spring; until then the app uses the latest known limits and says so.
-- Live prices require a valid ticker symbol (e.g. VWRP.L) or ISIN resolvable via Yahoo Finance.
+- Live prices require a valid ticker symbol (e.g. VWRP.L) or ISIN resolvable via Yahoo Finance. A ticker without an exchange is tried as typed, then in London (VWRP becomes VWRP.L).
 
