@@ -209,9 +209,9 @@ export default function AccountsTab({ wealth, onWealthUpdate }) {
           )}
         </AssetCard>
 
-        {/* ISA & Investments */}
+        {/* S&S ISA & Investments */}
         <AssetCard
-          title="ISA & Investments"
+          title="S&S ISA & Investments"
           total={fmt(isaTotal)}
           action={<ManageButton onClick={() => setShowManageIsa(true)} />}
         >
@@ -328,7 +328,7 @@ export default function AccountsTab({ wealth, onWealthUpdate }) {
         <ManageHoldingsModal
           holdings={isaHoldings}
           type="isa"
-          title="ISA & Investments"
+          title="S&S ISA & Investments"
           onClose={() => setShowManageIsa(false)}
           onSaved={(updated) => { handleSaved(updated); setShowManageIsa(false) }}
         />
